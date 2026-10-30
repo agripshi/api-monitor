@@ -12,6 +12,13 @@ export const apiAdapter = {
     list: ({ page, size, search, status, enabled } = {}, { signal } = {}) =>
       request('/monitors', { params: { page, size, search, status, enabled }, signal }),
     getById: (id, { signal } = {}) => request(`/monitors/${encodeURIComponent(id)}`, { signal }),
+    listChecks: (id, { range, limit } = {}, { signal } = {}) =>
+      request(`/monitors/${encodeURIComponent(id)}/checks`, { params: { range, limit }, signal }),
+    create: (body, { signal } = {}) => request('/monitors', { method: 'POST', body, signal }),
+    update: (id, body, { signal } = {}) =>
+      request(`/monitors/${encodeURIComponent(id)}`, { method: 'PATCH', body, signal }),
+    archive: (id, { signal } = {}) =>
+      request(`/monitors/${encodeURIComponent(id)}`, { method: 'DELETE', signal }),
   },
   incidents: {
     list: ({ page, size, status, monitorId, sort } = {}, { signal } = {}) =>

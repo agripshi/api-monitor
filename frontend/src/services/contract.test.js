@@ -87,4 +87,42 @@ describe('mock and api adapters expose the same contract', () => {
     expect(mockError).toMatchObject({ name: 'ApiError', status: 400 })
     expect(apiError).toMatchObject({ name: 'ApiError', status: 400, detail: mockError.detail })
   })
+
+  it('checks list passes range and limit', async () => {
+    const [first] = (await mockAdapter.monitors.list({ size: 1 })).items
+    const params = { range: '24h', limit: 3 }
+    const expected = await mockAdapter.monitors.listChecks(first.id, params)
+    const requests = fakeBackend(`/monitors/${first.id}/checks`, () => expected)
+
+    expect(await apiAdapter.monitors.listChecks(first.id, params)).toEqual(expected)
+    expect(Object.fromEntries(requests[0].searchParams)).toEqual({ range: '24h', limit: '3' })
+  })
+
+  it('create, update and archive use POST, PATCH and DELETE with the expected body', async () => {
+    const seen = []
+    const record =
+      (method) =>
+      async ({ request }) => {
+        const text = await request.text()
+        seen.push([method, new URL(request.url).pathname, text ? JSON.parse(text) : null])
+        return method === 'DELETE'
+          ? new HttpResponse(null, { status: 204 })
+          : HttpResponse.json({ id: 'm1' })
+      }
+    server.use(
+      http.post(`${API}/monitors`, record('POST')),
+      http.patch(`${API}/monitors/m1`, record('PATCH')),
+      http.delete(`${API}/monitors/m1`, record('DELETE')),
+    )
+
+    await apiAdapter.monitors.create({ name: 'A' })
+    await apiAdapter.monitors.update('m1', { name: 'B' })
+    expect(await apiAdapter.monitors.archive('m1')).toBeNull()
+
+    expect(seen).toEqual([
+      ['POST', '/api/v1/monitors', { name: 'A' }],
+      ['PATCH', '/api/v1/monitors/m1', { name: 'B' }],
+      ['DELETE', '/api/v1/monitors/m1', null],
+    ])
+  })
 })

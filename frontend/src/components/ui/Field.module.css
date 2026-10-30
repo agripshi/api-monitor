@@ -41,3 +41,20 @@
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
 }
+
+.textarea {
+  resize: vertical;
+  font: inherit;
+}
+
+.checkboxRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.checkbox {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-primary);
+}

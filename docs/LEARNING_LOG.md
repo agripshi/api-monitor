@@ -346,3 +346,46 @@ quelli delle query sono gestiti da TanStack Query (`isError`).
   la history (§4).
 - *Perché TanStack Query e non `useEffect` + `fetch`?* Per cache, annullamento, retry, polling e dati precedenti durante il
   caricamento (§1–§2).
+
+## M3 — Form, mutation, dialog e toast
+
+### 1. Form controllato
+Ogni `<input>` ha `value` e `onChange` collegati a `useState`: React è l'unica fonte di verità. Gli errori client **non** sono stato:
+si calcolano a ogni render da `validateMonitor(values)` (stato derivato, niente da sincronizzare). Si mostrano dopo `onBlur`
+o al primo submit. **Angular:** è l'equivalente di un Reactive Form, ma senza `FormControl`/`Validators`: valori e validatori sono
+semplici dati e funzioni.
+
+### 2. Callback props
+`MonitorForm` non sa se sta creando o modificando: riceve `onSubmit(payload)` e `onCancel()`. Il genitore (`MonitorFormPage`)
+decide cosa significa salvare. **Angular:** `@Output() EventEmitter`.
+
+### 3. Immutabilità
+`setValues((current) => ({ ...current, [field]: value }))` crea un nuovo oggetto; non si modifica mai quello esistente. Così React
+rileva il cambiamento e i confronti (es. `isDirty`) restano affidabili.
+
+### 4. Mutation e invalidazione
+`useMutation` esegue POST/PATCH/DELETE. Dopo il successo si invalidano le query che mostrano dati ormai vecchi
+(`invalidateQueries`): TanStack Query ricarica quelle visibili. `mutateAsync` restituisce una Promise: il form la attende in
+`try/catch` e, se fallisce, conserva i valori e mostra `fieldErrors` del server (journey J5).
+
+### 5. Context solo dove serve
+`ToastProvider` è l'unico Context dell'app: qualsiasi componente può chiamare `useToast()` senza prop drilling. Il valore è
+memoizzato (`useMemo`/`useCallback`) per non far riprodurre il render a tutti i consumer. **Angular:** un service `providedIn: 'root'`.
+
+### 6. Portal, focus e accessibilità
+`Modal` usa `createPortal` per uscire dal DOM del genitore (niente `overflow`/`z-index` che lo tagliano). Il focus è gestito in un
+`useEffect` (sistema esterno al render): si sposta nel dialog, resta intrappolato con Tab, torna all'elemento che lo ha aperto.
+`ConfirmDialog` dà il focus a **Cancel**, così un Invio distratto non conferma un'azione distruttiva.
+
+### 7. Errori isolati per sezione
+Checks e incidenti del dettaglio sono due query separate, ciascuna con loading/errore/vuoto propri: un errore in una sezione non
+svuota l'intera pagina.
+
+### Come spiegarlo in una demo (M3)
+> "Il form è controllato: lo stato è in `useState` e gli errori sono derivati dalle stesse regole che usa il backend mock.
+> Salvare è una mutation che invalida le liste; se il server rifiuta, i valori restano e l'errore compare sul campo. Archiviare
+> passa da un dialog accessibile, e l'esito arriva come toast."
+
+### Domande aperte (risposte)
+- *Perché non una libreria di form?* Per imparare i controlled component; con molti form conviene valutarne una (D-022).
+- *Perché non `useBlocker`?* Richiede un data router (D-024).

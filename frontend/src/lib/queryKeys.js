@@ -8,8 +8,10 @@ export const queryKeys = {
   },
   monitors: {
     all: ['monitors'],
+    lists: ['monitors', 'list'],
     list: (params) => ['monitors', 'list', params],
     detail: (id) => ['monitors', 'detail', id],
+    checks: (id, params) => ['monitors', 'checks', id, params],
   },
   incidents: {
     all: ['incidents'],

@@ -12,3 +12,7 @@ export const INCIDENT_SORT_OPTIONS = [
   { value: 'openedAt,asc', label: 'Oldest first' },
 ]
 export const DEFAULT_INCIDENT_SORT = INCIDENT_SORT_OPTIONS[0].value
+
+/** GET /monitors/{id}/checks: default and maximum limit (C11). */
+export const DEFAULT_CHECKS_LIMIT = 100
+export const MAX_CHECKS_LIMIT = 500

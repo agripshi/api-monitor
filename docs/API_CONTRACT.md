@@ -222,6 +222,9 @@ Mai stack trace, SQL, nomi di tabelle o segreti nelle risposte.
 | C8 | `GET /monitors`: `search` (spazi iniziali/finali rimossi) cerca, senza distinguere maiuscole/minuscole, in `name` e `targetUrl`; `status` filtra su `currentStatus`; `enabled` su `true\|false`. La lista è ordinata per `name` (tie-break per `id`). | Ordinamento stabile, quindi la paginazione è deterministica. |
 | C9 | `GET /incidents`: ordinamento `openedAt` nella direzione richiesta, tie-break per `id` crescente in entrambe le direzioni. | Pagine stabili anche con incidenti aperti nello stesso istante. |
 | C10 | Parametri non validi (`page < 0`, `size` fuori da 1–100, enum sconosciuti, `sort` fuori allowlist, `range` non valido) → `400` `ProblemDetail` con titolo `Invalid request parameters`. Una pagina oltre l'ultima non è un errore: `200` con `items` vuoto e `totalElements` reale. | Il frontend può offrire "Go to first page" invece di un errore. |
+| C11 | `GET /monitors/{id}/checks`: ordinati dal più recente (`checkedAt` decrescente, tie-break `id`); `range` default `24h`; `limit` default 100, massimo 500, fuori range → `400`. Un monitor archiviato risponde `404` (anche per `PATCH`/`DELETE`/checks). | Il grafico dettaglio legge l'array nell'ordine ricevuto e lo inverte. |
+| C12 | `DELETE /monitors/{id}` è un soft delete (`archivedAt`): il monitor sparisce da lista e dettaglio, ma i suoi **incidenti restano nello storico**. Il link al monitor di un incidente archiviato porta a un 404. | Lo storico non si perde; un'archiviazione non è distruttiva. |
+| C13 | `POST`/`PATCH` rifiutano i campi sconosciuti (`400` con `fieldErrors[campo] = "This field is not supported."`); `PATCH` rifiuta anche `mode`; `POST` con `mode != SIMULATED` → `422`. La validazione §3.1 è rieseguita sul risultato **fuso** (es. `timeoutMs >= degradedThresholdMs` anche se si modifica un solo campo). | Il client non è mai l'unica difesa; stesso comportamento in mock e backend. |
 
 ## 8. Stato di implementazione
 
@@ -232,4 +235,5 @@ Mai stack trace, SQL, nomi di tabelle o segreti nelle risposte.
 | `GET /monitors` (paginata, filtri C8), `GET /monitors/{id}` | ✅ M2: `mockAdapter.monitors` | ⏳ M4 |
 | `GET /incidents` (paginata, filtri, `sort` C9) | ✅ M2: `mockAdapter.incidents` | ⏳ M4 |
 | Service layer asincrono + adapter `mock`/`api` (contract test con MSW, `services/contract.test.js`) | ✅ M2 | adapter `api` verificato end-to-end in M5 |
-| `POST/PATCH/DELETE /monitors`, `/checks`, `/checks/simulate` | ⏳ M3 | ⏳ M4 |
+| `POST/PATCH/DELETE /monitors`, `GET /monitors/{id}/checks` (C11–C13) | ✅ M3: `mockAdapter.monitors` + `services/mock/monitorMutations.js` | ⏳ M4 |
+| `POST /monitors/{id}/checks/simulate` (P1) | ⏳ rinviato (vedi D-026) | ⏳ M4 |

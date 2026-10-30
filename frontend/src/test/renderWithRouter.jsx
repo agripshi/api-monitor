@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router'
 import { AppRoutes } from '../app/AppRoutes.jsx'
+import { ToastProvider } from '../components/ui/ToastProvider.jsx'
 import { createQueryClient } from '../lib/queryClient.js'
 
 /** A fresh cache per test (no shared state between tests) that fails fast (no retries). */
@@ -19,10 +20,12 @@ function LocationProbe() {
 function TestProviders({ route, queryClient, children }) {
   return (
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[route]}>
-        {children}
-        <LocationProbe />
-      </MemoryRouter>
+      <ToastProvider>
+        <MemoryRouter initialEntries={[route]}>
+          {children}
+          <LocationProbe />
+        </MemoryRouter>
+      </ToastProvider>
     </QueryClientProvider>
   )
 }

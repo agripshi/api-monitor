@@ -1,9 +1,17 @@
 // In-memory demo dataset used by the mock adapter (the only module that reads it).
-// Generated once when the app loads, anchored to the current time.
-// M3 adds mutations (create/edit/archive) on top of this same object.
+// Created lazily on first use, anchored to the current time. Mock mutations (create / edit /
+// archive) change this same object, so they last until the page is reloaded.
 
 import { createDemoDataset } from './demoDataset.js'
 
-const dataset = createDemoDataset()
+let dataset = null
 
-export const getDemoDataset = () => dataset
+export function getDemoDataset() {
+  dataset ??= createDemoDataset()
+  return dataset
+}
+
+/** Forgets every mutation: the next call to getDemoDataset() builds a fresh dataset (tests). */
+export function resetDemoDataset() {
+  dataset = null
+}

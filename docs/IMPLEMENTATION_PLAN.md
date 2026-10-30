@@ -125,14 +125,14 @@ M4 dipende solo dal contratto API (M0) e può procedere in parallelo a M2–M3, 
 
 | ID | Task | Dipende da | Stato |
 |---|---|---|---|
-| M3-T1 | `lib/validation.js` (regole spec §5.1) + `MonitorForm` controllato, errori inline, `aria-live` | M2 | [ ] |
-| M3-T2 | `MonitorFormPage` create/edit con `useMonitorMutations` (invalidazioni), disabilitazione submit, retention dati su errore, field errors server | M3-T1 | [ ] |
-| M3-T3 | `Modal`/`ConfirmDialog` accessibile + archive; `Toast` (Context giustificato) | M2 | [ ] |
-| M3-T4 | `MonitorDetailPage`: stato, target URL etichettato "Simulated monitor; no outbound network requests", soglie, ultimi check, grafico, incidenti correlati, 404 | M2 | [ ] |
-| M3-T5 | (P1) "Run check" simulato con etichetta esplicita | M3-T4 | [ ] |
-| M3-T6 | Unsaved-changes guard (dove fattibile) | M3-T2 | [ ] |
-| M3-T7 | Test create/edit/archive/validazione/errore; Playwright smoke mock-mode se i browser sono installabili | M3-T1…T5 | [ ] |
-| M3-T8 | Learning log (form controllati, callback props, immutabilità, mutation) | M3-T7 | [ ] |
+| M3-T1 | `lib/validation.js` (regole spec §5.1) + `MonitorForm` controllato, errori inline, `aria-live` | M2 | [x] |
+| M3-T2 | `MonitorFormPage` create/edit con `useMonitorMutations` (invalidazioni), disabilitazione submit, retention dati su errore, field errors server | M3-T1 | [x] |
+| M3-T3 | `Modal`/`ConfirmDialog` accessibile + archive; `Toast` (Context giustificato) | M2 | [x] |
+| M3-T4 | `MonitorDetailPage`: stato, target URL etichettato "Simulated monitor; no outbound network requests", soglie, ultimi check, grafico, incidenti correlati, 404 | M2 | [x] |
+| M3-T5 | (P1) "Run check" simulato con etichetta esplicita | M3-T4 | [~] rinviato (D-026) |
+| M3-T6 | Unsaved-changes guard (dove fattibile) | M3-T2 | [x] |
+| M3-T7 | Test create/edit/archive/validazione/errore; Playwright smoke mock-mode se i browser sono installabili | M3-T1…T5 | [x] senza Playwright (D-026) |
+| M3-T8 | Learning log (form controllati, callback props, immutabilità, mutation) | M3-T7 | [x] |
 
 **Criteri di accettazione M3:** journey J2, J3, J5 completi in mock mode; test verdi; nessuna chiamata a `targetUrl`.
 
@@ -203,11 +203,13 @@ npm run dev   # http://localhost:5173
 | 2026-10-30 | M1-T10 review | ✅ SHIP | `quality-reviewer` (code-review): 0 blocker/high, 1 medium, 3 low, tutti risolti: (1) etichette 7d in UTC + tooltip con data (D-014); (2) test per `recentIncidents`, tie-break e metriche null; (3) gestione del focus nel drawer mobile, con test; (4) M1-T10 segnato come completato solo dopo la review |
 | 2026-10-30 | M2 | ✅ Completata | `npx vitest run`: **130/130** test, 16 file (MSW per `apiClient` e per il contract test mock/api). `npm run test:coverage`: statement 95,4%, branch 90,3%. `npm run lint` exit 0, `prettier --check` ok, `npm run build` ok (chunk principale 341 kB / 107 kB gzip, chunk grafico 366 kB lazy). Verifica visiva con Edge headless di `/dashboard?range=7d`, `/monitors?size=5&page=2`, `/incidents?status=OPEN` |
 | 2026-10-30 | M2 review | ✅ risolta | `quality-reviewer` (code-review): 1 medium, 2 low, tutti risolti con test: (1) la tabella "Service status" della dashboard ora segue lo stesso polling di 60 s dei KPI; (2) `StaleDataAlert` condiviso mostra l'avviso "could not be refreshed" in **tutti** i rami con dati vecchi (empty state, tabella servizi, dettaglio monitor); (3) `?page=` oltre il limite di un `int` Java torna a pagina 1 invece di generare un 400 senza via d'uscita |
+| 2026-10-30 | M3 | ✅ Completata | `npx vitest run`: **167/167** test, 20 file. `npm run test:coverage`: statement 95,6%, branch 90,2%. `npm run lint` exit 0, `npm run build` ok (chunk grafico dettaglio 5 kB, `LineChart` condiviso 352 kB lazy). Verifica visiva con Edge headless di `/monitors/new` e `/monitors/:id` (grafico, check, incidenti). Archivio/modifica/creazione coperti da test di pagina |
+| 2026-10-30 | M3 review | ✅ risolta | `code-review`: 1 medium, risolto con test: dopo una modifica del nome anche le query degli incidenti (che contengono `monitorName`) vengono invalidate, non solo liste e dashboard |
 
 **Note M1**
 - `MonitorsPage` e `IncidentsPage` sono **anteprime in sola lettura**. Filtri, paginazione e stati loading/error arrivano in M2 con il service layer.
 - In M1 non c'è un pulsante "refresh" nell'header, perché non esiste ancora un fetching. Arriverà con TanStack Query (M2).
-- `/monitors/new` e `/monitors/:id/edit` sono placeholder che rimandano a M3. Un id sconosciuto mostra "Monitor not found".
+- (superata in M3) `/monitors/new` ed edit erano placeholder; un id sconosciuto mostra "Monitor not found".
 - Limiti noti: su mobile le tabelle scorrono orizzontalmente (un layout a card è previsto in M6 se necessario); Edge headless non scende sotto ~500px di finestra, quindi la verifica a 375px è stata fatta tramite iframe.
 
 **Note M2**
@@ -218,4 +220,9 @@ npm run dev   # http://localhost:5173
 - Nota per lo sviluppo: avviare **un solo** `npm run dev` alla volta. Un secondo server ri-ottimizza `node_modules/.vite` e il primo
   risponde `504 Outdated Optimize Dep` ai chunk lazy (in quel caso basta riavviarlo).
 
-**Prossimo passo:** M3 — `lib/validation.js` + `MonitorForm` (M3-T1), poi mutation create/edit (M3-T2) e archive con `ConfirmDialog` (M3-T3).
+**Note M3**
+- Nuovi componenti riusabili: `Textarea`, `Checkbox`, `Modal`, `ConfirmDialog`, `ToastProvider`/`useToast`; dominio: `MonitorForm`,
+  `MonitorActivity` (checks + incidenti), `CheckResponseLineChart` (lazy). Decisioni D-021…D-026, contratto C11–C13.
+- Limiti noti: l'unsaved-changes guard non blocca i link interni (D-024); "Run check" rinviato (D-026); i dati demo si resettano al reload.
+
+**Prossimo passo:** M4 — backend Spring Boot + PostgreSQL via Podman (M4-T1 e seguenti). Decisione richiesta all'utente prima di iniziare (checkpoint M3).

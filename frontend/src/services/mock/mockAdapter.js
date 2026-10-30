@@ -3,6 +3,13 @@ import { ApiError } from '../apiError.js'
 import { getDemoDataset } from './demoStore.js'
 import { buildDashboardSummary, listIncidentDtos, listMonitorDtos } from './domain.js'
 import { parseRange, queryIncidents, queryMonitors } from './listQueries.js'
+import {
+  archiveMonitor,
+  createMonitor,
+  monitorNotFound,
+  queryChecks,
+  updateMonitor,
+} from './monitorMutations.js'
 
 /** Resolves after `ms`, or rejects with an AbortError if TanStack Query cancels the request. */
 function delay(ms, signal) {
@@ -37,8 +44,14 @@ async function simulateCall(handler, signal) {
   return JSON.parse(JSON.stringify(handler(getDemoDataset())))
 }
 
-const notFound = () =>
-  new ApiError({ status: 404, title: 'Not Found', detail: 'Monitor not found.' })
+/** Returns the DTO of a monitor of the dataset (derived status included). */
+function getMonitorDto(dataset, id) {
+  const monitor = listMonitorDtos(dataset).find((candidate) => candidate.id === id)
+  if (!monitor) throw monitorNotFound()
+  return monitor
+}
+
+const createId = () => globalThis.crypto.randomUUID()
 
 // Mock adapter: same functions, arguments, results and errors as services/api/apiAdapter.js.
 export const mockAdapter = {
@@ -49,11 +62,23 @@ export const mockAdapter = {
   monitors: {
     list: (params = {}, { signal } = {}) =>
       simulateCall((dataset) => queryMonitors(listMonitorDtos(dataset), params), signal),
-    getById: (id, { signal } = {}) =>
+    getById: (id, { signal } = {}) => simulateCall((dataset) => getMonitorDto(dataset, id), signal),
+    listChecks: (id, params = {}, { signal } = {}) =>
+      simulateCall((dataset) => queryChecks(dataset, id, params), signal),
+    create: (body, { signal } = {}) =>
       simulateCall((dataset) => {
-        const monitor = listMonitorDtos(dataset).find((candidate) => candidate.id === id)
-        if (!monitor) throw notFound()
-        return monitor
+        const { id } = createMonitor(dataset, body, { createId })
+        return getMonitorDto(dataset, id)
+      }, signal),
+    update: (id, body, { signal } = {}) =>
+      simulateCall((dataset) => {
+        updateMonitor(dataset, id, body)
+        return getMonitorDto(dataset, id)
+      }, signal),
+    archive: (id, { signal } = {}) =>
+      simulateCall((dataset) => {
+        archiveMonitor(dataset, id)
+        return null
       }, signal),
   },
   incidents: {

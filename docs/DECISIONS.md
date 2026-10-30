@@ -149,3 +149,36 @@ Formato: contesto → decisione → conseguenze. Stato: ✅ accettata · 🔄 da
 - **Decisione:** `ErrorBoundary` (class component, in `components/ui`) avvolge l'`<Outlet />` di `AppShell`, con un `ErrorState`
   "This page failed to load" e il pulsante "Reload page". Sidebar e header restano utilizzabili, e la `resetKey` (pathname)
   ripristina la UI quando si cambia pagina.
+
+### D-021 — Validazione condivisa in `lib/validation.js`
+- **Decisione:** le regole di spec §5.1 sono funzioni pure (`validateMonitor`) usate sia dal form (feedback immediato) sia dal mock
+  backend (`monitorMutations.js`), che le riesegue sempre: il controllo client è una comodità, mai una garanzia.
+  Il backend Spring (M4) replicherà le stesse regole e gli stessi messaggi.
+
+### D-022 — Stato del form: `useState` + errori derivati
+- **Decisione:** i valori vivono in `useState` (stringhe, come negli `<input>`); gli errori client sono **derivati** a ogni render da
+  `validateMonitor(values)` e mostrati solo dopo blur o primo submit. Gli errori del server (`fieldErrors`) sono invece stato,
+  così i valori digitati sopravvivono a un salvataggio fallito (J5) e l'errore di un campo sparisce appena lo si modifica.
+- **Alternative scartate:** una libreria di form (react-hook-form): nasconderebbe proprio i concetti da imparare.
+
+### D-023 — Toast con Context; Modal con portal
+- **Decisione:** `ToastProvider` + `useToast()` è l'unico uso di Context dell'app: qualsiasi componente deve poter annunciare
+  "salvato" senza passare callback in mezzo. Regione `aria-live="polite"` (senza `role="status"`, che si confonderebbe con gli spinner).
+  `Modal` è un `div role="dialog" aria-modal` renderizzato con `createPortal`, con focus iniziale, trap del Tab, Escape,
+  click sul backdrop e ripristino del focus: `<dialog>.showModal()` non è implementato in jsdom e quindi non testabile.
+  `ConfirmDialog` mette il focus su **Cancel** (azioni distruttive).
+
+### D-024 — Unsaved-changes guard limitato
+- **Contesto:** `useBlocker` di React Router richiede un data router (`createBrowserRouter`); l'app usa `<BrowserRouter>`.
+- **Decisione:** `beforeunload` (chiusura/reload) + `ConfirmDialog` sul pulsante Cancel quando il form è modificato. La navigazione
+  tramite link interni **non** è bloccata. Migrare a un data router è possibile ma fuori scopo (M6).
+
+### D-025 — Semantica di archive e invalidazioni
+- **Decisione:** archive = soft delete (C12). Dopo create/update/archive si invalidano liste monitor e dashboard; dopo update si scrive
+  il dettaglio con `setQueryData`; dopo archive si rimuovono dettaglio e checks dalla cache (evita un 404 visibile) e si invalidano
+  gli incidenti. Ogni sezione del dettaglio (checks, incidenti) ha query e stati di errore propri.
+
+### D-026 — Rinviati: "Run check" (M3-T5) e Playwright smoke
+- **"Run check" (P1):** generare un check cambierebbe lo stato derivato e gli incidenti, i cui id sono derivati dai check; richiede un
+  modello di incidenti persistente (M4). Rinviato senza impatto sui criteri di accettazione.
+- **Playwright:** non installato; la verifica visiva è fatta con Edge headless (screenshot) più i test RTL/MSW.

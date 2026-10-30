@@ -25,3 +25,12 @@ export function useMonitor(monitorId) {
     enabled: Boolean(monitorId),
   })
 }
+
+/** Server state for `GET /monitors/{id}/checks` (newest first). */
+export function useMonitorChecks(monitorId, params) {
+  return useQuery({
+    queryKey: queryKeys.monitors.checks(monitorId, params),
+    queryFn: ({ signal }) => monitorsApi.listChecks(monitorId, params, { signal }),
+    enabled: Boolean(monitorId),
+  })
+}

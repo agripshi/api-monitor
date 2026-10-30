@@ -14,8 +14,8 @@ di risposta e incidenti. È un progetto di apprendimento **React.js** full-stack
 | M0 | Setup, tooling, contratto API, piano | ✅ |
 | M1 | Shell, routing, design system, dashboard statica | ✅ |
 | M2 | Service layer + adapter mock asincrono, TanStack Query, filtri nell'URL | ✅ |
-| M3 | CRUD monitor (form, validazione, archiviazione) in modalità mock | ⏳ prossima |
-| M4–M6 | Backend Spring Boot, integrazione, qualità | ⏳ |
+| M3 | CRUD monitor (form, validazione, archiviazione), dettaglio con check, grafico e incidenti, in modalità mock | ✅ |
+| M4–M6 | Backend Spring Boot, integrazione, qualità | ⏳ prossima: M4 |
 
 Dettagli in [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md).
 
@@ -87,8 +87,8 @@ api-monitor/
 |---|---|
 | `/dashboard` | KPI, trend dei tempi di risposta (`?range=24h\|7d`), ripartizione per stato, tabella servizi, incidenti recenti; aggiornamento ogni 60 s |
 | `/monitors` | Elenco dei monitor con ricerca, filtro per stato e paginazione nell'URL (`?search=&status=&page=&size=`) |
-| `/monitors/:id` | Configurazione del monitor |
-| `/monitors/new`, `/monitors/:id/edit` | Placeholder: il form arriva in M3 |
+| `/monitors/:id` | Configurazione, ultimi check, grafico dei tempi di risposta, incidenti correlati, modifica e archiviazione (con conferma) |
+| `/monitors/new`, `/monitors/:id/edit` | Form controllato con validazione inline; in modalità mock le modifiche vivono in memoria e si perdono al ricaricamento |
 | `/incidents` | Elenco degli incidenti con filtro per stato, ordinamento e paginazione nell'URL |
 | `*` | Pagina non trovata |
 
