@@ -1,0 +1,25 @@
+# Dependencies & build output
+node_modules/
+dist/
+coverage/
+
+# Environment files: only *.env.example is committed
+.env
+.env.*
+!.env.example
+
+# Java / Maven (backend, from M4)
+target/
+*.class
+.mvn/wrapper/maven-wrapper.jar
+
+# IDE / OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.iml
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

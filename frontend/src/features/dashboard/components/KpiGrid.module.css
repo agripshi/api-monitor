@@ -1,0 +1,7 @@
+.grid {
+  display: grid;
+  /* min(100%, …) prevents overflow when the container is narrower than two columns. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+}

@@ -1,0 +1,14 @@
+.figure {
+  margin: 0;
+}
+
+.chart {
+  width: 100%;
+  min-width: 0;
+}
+
+.summary {
+  margin-top: var(--space-3);
+  color: var(--color-muted);
+  font-size: var(--font-size-xs);
+}

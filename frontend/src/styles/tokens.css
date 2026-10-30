@@ -1,0 +1,68 @@
+/* Design tokens (spec §3). Components reference these variables, never raw values. */
+:root {
+  /* Colors */
+  --color-bg: #f5f7fb;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f0f3f8;
+  --color-text: #172033;
+  --color-muted: #5b6577;
+  --color-border: #dde3ec;
+  --color-primary: #2f5bea;
+  --color-primary-hover: #2449c4;
+  --color-primary-soft: #e8eefe;
+  --color-success: #13804a;
+  --color-success-soft: #e3f5ea;
+  --color-warning: #a35a00;
+  --color-warning-soft: #fff1dc;
+  --color-danger: #c22b2b;
+  --color-danger-soft: #fde8e8;
+  --color-neutral: #5b6577;
+  --color-neutral-soft: #eceff4;
+  --color-info: #1f6fb2;
+  --color-info-soft: #e3f0fb;
+  --color-sidebar-bg: #111a2e;
+  --color-sidebar-text: #c7d0e0;
+  --color-sidebar-active: #ffffff;
+  --color-focus: #2f5bea;
+
+  /* Chart series */
+  --chart-avg: #2f5bea;
+  --chart-p95: #a35a00;
+
+  /* Spacing scale (4px base) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  /* Typography */
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', 'SFMono-Regular', Menlo, Consolas, monospace;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-md: 1rem;
+  --font-size-lg: 1.25rem;
+  --font-size-xl: 1.5rem;
+  --font-size-2xl: 2rem;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-bold: 650;
+  --line-height: 1.5;
+
+  /* Shape & elevation */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 6%);
+  --shadow-md: 0 4px 16px rgb(16 24 40 / 10%);
+
+  /* Layout */
+  --sidebar-width: 240px;
+  --header-height: 64px;
+  --content-max-width: 1440px;
+  --transition-fast: 150ms ease;
+}

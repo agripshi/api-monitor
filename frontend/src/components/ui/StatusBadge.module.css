@@ -1,0 +1,12 @@
+/* Colored dot inherits the badge tone (currentColor); the glyph is painted white on top. */
+.symbol {
+  display: inline-grid;
+  place-items: center;
+  width: 1.1em;
+  height: 1.1em;
+  border-radius: 50%;
+  background: currentColor;
+  -webkit-text-fill-color: var(--color-surface);
+  font-size: 0.7rem;
+  font-weight: var(--font-weight-bold);
+}

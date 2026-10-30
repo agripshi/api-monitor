@@ -1,0 +1,62 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--header-height);
+  padding: var(--space-2) var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+  background: rgb(255 255 255 / 92%);
+  backdrop-filter: blur(6px);
+}
+
+.menuButton,
+.brand {
+  display: none;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  min-width: 0;
+  margin-left: auto;
+}
+
+.source {
+  color: var(--color-muted);
+  font-size: var(--font-size-xs);
+}
+
+@media (max-width: 1023px) {
+  .menuButton {
+    display: inline-flex;
+    padding: var(--space-2);
+  }
+
+  .brand {
+    display: inline;
+    font-weight: var(--font-weight-bold);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 599px) {
+  .header {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .source {
+    display: none;
+  }
+
+  /* Keep the simulated-data label fully visible on narrow screens: wrap instead of clipping. */
+  .demoBadge {
+    white-space: normal;
+    text-align: left;
+  }
+}
