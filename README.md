@@ -21,7 +21,7 @@ Dettagli in [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md).
 ## Prerequisiti
 
 - **Node.js** ≥ 20.19 (raccomandato **24 LTS**, vedi `frontend/.nvmrc`) e npm ≥ 10
-- Per M4 e oltre: JDK 17, Maven 3.9+, PostgreSQL (Docker consigliato)
+- Per M4 e oltre: JDK 17, Maven 3.9+, un runtime di container per PostgreSQL: **Podman** (usato in questo progetto) o Docker
 
 ## Avvio rapido (frontend, modalità mock)
 

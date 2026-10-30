@@ -17,7 +17,7 @@
 | Git | `2.45.1` | OK |
 | Java | default `1.8.0_341`; **JDK 17.0.20 installato** in `C:\Program Files\Java\jdk-17.0.20.1` | M4 richiede `JAVA_HOME` → JDK 17. Non bloccante per M0–M3. |
 | Maven | `3.9.16` | OK (M4 userà comunque Maven Wrapper). |
-| Docker | **Non installato** | `[!]` Blocker per PostgreSQL in M4 e Testcontainers. Non impatta M0–M3. |
+| Docker | Non installato, sostituito da **Podman 5.8.3** (macchina WSL attiva) | ✅ PostgreSQL 17 avviato e verificato con Podman; `podman compose` disponibile (D-012) |
 | Versioni npm correnti (registry) | vite 8.3.5 · react 19.3.1 · react-router 8.5.1 · @tanstack/react-query 5.105.0 · recharts 3.10.1 · vitest 5.0.5 · msw 3.0.3 · @testing-library/react 16.3.3 · eslint 10.14.0 | Versioni effettive fissate dal `package-lock.json`, non hard-coded nei doc. |
 
 ## 2. Assunzioni (default della spec, salvo diversa indicazione)
@@ -32,7 +32,7 @@
 
 ## 3. Domande aperte
 
-- Q1. Installare Docker Desktop prima di M4 o usare un PostgreSQL locale nativo? (default: Docker, come da spec)
+- ~~Q1. Installare Docker Desktop prima di M4 o usare un PostgreSQL locale nativo?~~ → **Risolta:** si usa Podman (D-012).
 - Q2. Passare a Node 24 LTS? (default: consigliato, non bloccante)
 - Q3. Repository GitHub remoto per CI (M6)? (default: CI scritta e validata localmente, nessun push)
 
@@ -44,7 +44,7 @@ M0 ─► M1 ─► M2 ─► M3 ─┐
 M0(API_CONTRACT) ─► M4┘      (M7 opzionale, richiede approvazione)
 ```
 
-M4 dipende solo dal contratto API (M0) e può procedere in parallelo a M2–M3, ma per scelta didattica (frontend-first) parte **dopo** il checkpoint M3. Il blocker Docker va risolto prima di M4.
+M4 dipende solo dal contratto API (M0) e può procedere in parallelo a M2–M3, ma per scelta didattica (frontend-first) parte **dopo** il checkpoint M3. Il runtime dei container è Podman (D-012).
 
 ---
 
@@ -138,18 +138,18 @@ M4 dipende solo dal contratto API (M0) e può procedere in parallelo a M2–M3, 
 
 ## M4 — Spring Boot + PostgreSQL
 
-**Prerequisiti:** `[!]` Docker (Q1), `JAVA_HOME` → JDK 17. **Agente/skill:** `spring-api`, `api-contract`.
+**Prerequisiti:** Podman con la macchina avviata (`podman machine start`), `JAVA_HOME` → JDK 17. **Agente/skill:** `spring-api`, `api-contract`.
 
 | ID | Task | Dipende da | Stato |
 |---|---|---|---|
-| M4-T1 | Scaffold Spring Boot 3.5.x (versione patch verificata), Maven Wrapper, profili `dev`/`test`, Actuator, `compose.yaml` PostgreSQL 16 | M0-T8 | [ ] |
+| M4-T1 | Scaffold Spring Boot 3.5.x (versione patch verificata), Maven Wrapper, profili `dev`/`test`, Actuator, `compose.yaml` PostgreSQL 17 (`postgres:17-alpine`, avvio con `podman compose up -d`) | M0-T8 | [ ] |
 | M4-T2 | Flyway V1: `monitors`, `check_results`, `incidents`, vincoli, indici (`monitor_id, checked_at DESC`) | M4-T1 | [ ] |
 | M4-T3 | Entità, repository, DTO, mapper; `GlobalExceptionHandler` ProblemDetail + `fieldErrors` | M4-T2 | [ ] |
 | M4-T4 | `MonitorService` CRUD/archive/paginazione/filtri; `StatusService` (stale = 3×interval) con `Clock` | M4-T3 | [ ] |
 | M4-T5 | `DashboardService` (KPI, availability, error rate, avg, p95 nearest-rank, trend orario/giornaliero UTC) | M4-T4 | [ ] |
 | M4-T6 | Incidenti: transizioni non-DOWN→DOWN, no duplicati, risoluzione; endpoint lista | M4-T4 | [ ] |
 | M4-T7 | Seeder idempotente deterministico; (P1) `POST /checks/simulate` | M4-T6 | [ ] |
-| M4-T8 | Test: unit servizi, MockMvc (validazione, 404, paging, errori), Testcontainers se Docker disponibile | M4-T3…T7 | [ ] |
+| M4-T8 | Test: unit servizi, MockMvc (validazione, 404, paging, errori), Testcontainers su Podman (fallback `DOCKER_HOST`, vedi D-012) | M4-T3…T7 | [ ] |
 
 **Criteri di accettazione M4:** `./mvnw verify` verde; endpoint §6 funzionanti via curl su DB locale; nessuna chiamata HTTP in uscita.
 

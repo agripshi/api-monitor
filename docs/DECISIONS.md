@@ -15,7 +15,7 @@ Formato: contesto → decisione → conseguenze. Stato: ✅ accettata · 🔄 da
 | D-009 | Icone SVG inline, nessuna icon library | ✅ | M1 |
 | D-010 | Vitest + Testing Library + jsdom; globals disattivati | ✅ | M0 |
 | D-011 | Node 25 in uso, Node 24 LTS raccomandato | ⏳ | M0 |
-| D-012 | Docker non disponibile: blocca il setup PostgreSQL di M4 | ⏳ | M4 |
+| D-012 | Podman al posto di Docker per PostgreSQL (Compose + Testcontainers) | ✅ | M4 |
 | D-013 | Git locale, nessun remote né push | ✅ | M0 |
 | D-014 | Etichette dei bucket 7d in giorni UTC; tooltip con data completa | ✅ | M1 |
 
@@ -82,9 +82,18 @@ Formato: contesto → decisione → conseguenze. Stato: ✅ accettata · 🔄 da
 - **Decisione:** `.nvmrc` = `24` e `engines.node >= 20.19.0`, il requisito di Vite 8. Lint, test e build sono verificati su Node 25.
 - **Azione:** installare Node 24 LTS prima di M6 e ri-verificare. La CI userà Node 24.
 
-### D-012 — Docker assente ⏳
-- **Impatto:** M4 richiede PostgreSQL (Compose o Testcontainers).
-- **Opzioni:** installare Docker Desktop, oppure usare un PostgreSQL locale. Da decidere prima di M4. Inoltre `JAVA_HOME` deve puntare al JDK 17.
+### D-012 — Podman al posto di Docker
+- **Contesto:** la spec (§4) chiede PostgreSQL 16+ con Docker Compose e, se possibile, Testcontainers. Docker non è installato, ma c'è
+  **Podman 5.8.3** con la macchina WSL `podman-machine-default` (rootful) attiva.
+- **Verifica (2026-10-30):** `podman run postgres:17-alpine` → `pg_isready` ok, `PostgreSQL 17.10`, porta pubblicata raggiungibile
+  da Windows. `podman compose` funziona tramite il provider `docker-compose` v5.1.1. La pipe compatibile Docker
+  `\\.\pipe\docker_engine` esiste, quindi Testcontainers dovrebbe funzionare (da confermare in M4-T8).
+- **Decisione:** usare Podman. Il `compose.yaml` resta standard (funziona con Docker e Podman) e usa `postgres:17-alpine`, già presente
+  in locale (soddisfa "16+"). Comando: `podman compose up -d`. Si scartano alternative più leggere (H2/PostgreSQL embedded)
+  perché farebbero divergere SQL e migrazioni Flyway dal database reale.
+- **Fallback:** se Testcontainers non riconosce Podman, impostare `DOCKER_HOST=npipe:////./pipe/podman-machine-default` e
+  `TESTCONTAINERS_RYUK_DISABLED=true`. I test unitari restano comunque indipendenti dai container (spec §10).
+- **Altro prerequisito M4:** `JAVA_HOME` deve puntare al JDK 17.
 
 ### D-013 — Git solo locale
 - **Decisione:** l'utente ha approvato `git init` locale. Nessun remote, nessun push (spec §12).
