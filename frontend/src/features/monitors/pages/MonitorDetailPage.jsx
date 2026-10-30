@@ -2,18 +2,21 @@ import { Link, useParams } from 'react-router'
 import { PageHeader } from '../../../components/layout/PageHeader.jsx'
 import { Badge, ButtonLink, Card, Icon, StatusBadge } from '../../../components/ui'
 import { formatDateTime, formatMs } from '../../../lib/formatters.js'
-import { getDemoMonitorById } from '../../../services/mock/demoStore.js'
-import { MonitorNotFound } from '../components/MonitorNotFound.jsx'
+import { MonitorLoader } from '../components/MonitorLoader.jsx'
 import styles from './MonitorDetailPage.module.css'
 
-// M1: configuration overview. M3 adds check history, response-time chart and related incidents.
+// Configuration overview. M3 adds check history, response-time chart and related incidents.
 export function MonitorDetailPage() {
   // useParams reads the dynamic `:monitorId` segment of the current URL.
   const { monitorId } = useParams()
-  const monitor = getDemoMonitorById(monitorId)
+  return (
+    <MonitorLoader monitorId={monitorId}>
+      {(monitor) => <MonitorDetails monitor={monitor} />}
+    </MonitorLoader>
+  )
+}
 
-  if (!monitor) return <MonitorNotFound />
-
+function MonitorDetails({ monitor }) {
   const details = [
     ['Target URL', <code key="url">{monitor.targetUrl}</code>],
     [

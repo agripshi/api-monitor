@@ -153,13 +153,13 @@ Mai stack trace, SQL, nomi di tabelle o segreti nelle risposte.
 | `DELETE` | `/monitors/{id}` | — | archiviazione (soft delete) | 204 / 404 |
 | `GET` | `/monitors/{id}/checks` | `range=24h\|7d`, `limit` (default 100) | `CheckResultDto[]` | 200 / 400 / 404 |
 | `POST` | `/monitors/{id}/checks/simulate` | — (P1, opzionale) | `CheckResultDto` | 201 / 400 / 404 / 409 |
-| `GET` | `/incidents` | `page`, `size`, `status=OPEN\|RESOLVED`, `monitorId` | `Page<IncidentDto>` | 200 / 400 |
+| `GET` | `/incidents` | `page`, `size`, `status=OPEN\|RESOLVED`, `monitorId`, `sort=openedAt,desc\|openedAt,asc` (default `openedAt,desc`) | `Page<IncidentDto>` | 200 / 400 |
 
 - **`MonitorCreateRequest`**: `name`, `description`, `targetUrl`, `mode`, `enabled`, `degradedThresholdMs`,
   `timeoutMs`, `intervalSeconds`. Qualsiasi `mode != SIMULATED` → `422`.
 - **`MonitorPatchRequest`**: solo `name`, `description`, `targetUrl`, `enabled`, `degradedThresholdMs`,
   `timeoutMs`, `intervalSeconds`. I campi sconosciuti vengono rifiutati (`400`) se praticabile.
-- Un eventuale `sort` userà una allowlist esplicita di campi.
+- `sort` usa una allowlist esplicita: oggi solo `openedAt,desc|asc` su `/incidents` (vedi C9); valori fuori allowlist → `400`.
 - **`400` o `422`?** `400` per input malformato o parametri non validi (JSON non leggibile, `range=1y`,
   vincoli di campo violati); `422` per richieste ben formate ma non consentite dalle regole di
   business (es. `mode=HTTP_ALLOWLISTED`).
@@ -219,14 +219,17 @@ Mai stack trace, SQL, nomi di tabelle o segreti nelle risposte.
 | C5 | Il `title` dell'incidente è `Health check failed`. Il `cause` descrive il primo check DOWN, ad esempio `Simulated timeout after 3000 ms` o `Simulated HTTP 503 response`. | Il testo non contiene dati sensibili e dichiara esplicitamente che il dato è simulato. |
 | C6 | I monitor disabilitati compaiono in `GET /monitors` (marcati come in pausa) ma restano fuori dai KPI. Il loro `currentStatus` segue comunque la regola di staleness, quindi di solito vale `UNKNOWN`. | La lista mostra tutti i monitor non archiviati. |
 | C7 | La percentuale di `errorRatePercent` ha come denominatore tutti i check del range (UP + DEGRADED + DOWN), cioè lo stesso di `availabilityPercent`, quindi la loro somma è sempre ≈ 100. | Garantisce coerenza interna verificabile nei test. |
+| C8 | `GET /monitors`: `search` (spazi iniziali/finali rimossi) cerca, senza distinguere maiuscole/minuscole, in `name` e `targetUrl`; `status` filtra su `currentStatus`; `enabled` su `true\|false`. La lista è ordinata per `name` (tie-break per `id`). | Ordinamento stabile, quindi la paginazione è deterministica. |
+| C9 | `GET /incidents`: ordinamento `openedAt` nella direzione richiesta, tie-break per `id` crescente in entrambe le direzioni. | Pagine stabili anche con incidenti aperti nello stesso istante. |
+| C10 | Parametri non validi (`page < 0`, `size` fuori da 1–100, enum sconosciuti, `sort` fuori allowlist, `range` non valido) → `400` `ProblemDetail` con titolo `Invalid request parameters`. Una pagina oltre l'ultima non è un errore: `200` con `items` vuoto e `totalElements` reale. | Il frontend può offrire "Go to first page" invece di un errore. |
 
 ## 8. Stato di implementazione
 
 | Elemento | Mock frontend | Backend |
 |---|---|---|
 | Regole di dominio §5 + chiarimenti §7 | ✅ M1: `services/mock/domain.js`, coperto da test unitari | ⏳ M4 |
-| `GET /dashboard/summary` (forma) | ✅ M1: `buildDashboardSummary` (sincrono, chiamato direttamente) | ⏳ M4 |
-| `GET /monitors` (lista non paginata), `GET /monitors/{id}` | ✅ M1: lettura diretta dallo store demo | ⏳ M4 |
-| `GET /incidents` (lista non paginata) | ✅ M1: lettura diretta dallo store demo | ⏳ M4 |
-| Service layer asincrono + adapter `mock`/`api` + paginazione e filtri | ⏳ M2 | — |
+| `GET /dashboard/summary` | ✅ M2: `mockAdapter.dashboard.getSummary` (asincrono, latenza ed errori simulabili) | ⏳ M4 |
+| `GET /monitors` (paginata, filtri C8), `GET /monitors/{id}` | ✅ M2: `mockAdapter.monitors` | ⏳ M4 |
+| `GET /incidents` (paginata, filtri, `sort` C9) | ✅ M2: `mockAdapter.incidents` | ⏳ M4 |
+| Service layer asincrono + adapter `mock`/`api` (contract test con MSW, `services/contract.test.js`) | ✅ M2 | adapter `api` verificato end-to-end in M5 |
 | `POST/PATCH/DELETE /monitors`, `/checks`, `/checks/simulate` | ⏳ M3 | ⏳ M4 |

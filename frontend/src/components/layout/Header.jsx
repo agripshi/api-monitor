@@ -3,6 +3,7 @@ import { Badge } from '../ui/Badge.jsx'
 import { Button } from '../ui/Button.jsx'
 import { Icon } from '../ui/Icon.jsx'
 import styles from './Header.module.css'
+import { RefreshButton } from './RefreshButton.jsx'
 
 const DATA_SOURCE_LABELS = { mock: 'Mock data source', api: 'REST API' }
 
@@ -28,6 +29,7 @@ export function Header({ menuButtonRef, isNavOpen, navId, onToggleNav }) {
           Demo data — simulated checks
         </Badge>
         <span className={styles.source}>{DATA_SOURCE_LABELS[config.dataSource]}</span>
+        <RefreshButton />
       </div>
     </header>
   )

@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { getDemoMonitors } from '../services/mock/demoStore.js'
+import { mockAdapter } from '../services/mock/mockAdapter.js'
 import { renderApp } from '../test/renderWithRouter.jsx'
 
 const heading = (name) => screen.findByRole('heading', { level: 1, name })
@@ -43,7 +43,7 @@ describe('routing', () => {
   })
 
   it('opens monitor details from the list and handles unknown ids', async () => {
-    const [first] = getDemoMonitors()
+    const [first] = (await mockAdapter.monitors.list()).items
     const { user } = renderApp('/monitors')
     await user.click(await screen.findByRole('link', { name: first.name }))
     expect(await heading(first.name)).toBeInTheDocument()

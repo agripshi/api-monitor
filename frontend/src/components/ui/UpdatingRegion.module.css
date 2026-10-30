@@ -1,0 +1,10 @@
+.region {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  transition: opacity var(--transition-fast);
+}
+
+.updating {
+  opacity: 0.6;
+}

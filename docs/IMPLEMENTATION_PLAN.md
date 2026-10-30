@@ -110,14 +110,14 @@ M4 dipende solo dal contratto API (M0) e può procedere in parallelo a M2–M3, 
 
 | ID | Task | Dipende da | Stato |
 |---|---|---|---|
-| M2-T1 | `services/apiClient.js` (fetch, errori normalizzati ProblemDetail) + `dashboardApi`, `monitorsApi`, `incidentsApi` con selezione adapter via `VITE_DATA_SOURCE` | M1 | [ ] |
-| M2-T2 | Mock adapter asincrono (latenza simulata, errori simulabili) con stesso contratto dell'API | M2-T1 | [ ] |
-| M2-T3 | TanStack Query: `QueryClientProvider`, `lib/queryKeys.js`, `useDashboardSummary(range)` | M2-T1 | [ ] |
-| M2-T4 | Dashboard dinamica via `useDashboardSummary` (il `ResponseTimeChart` esiste già da M1), range in URL (`useSearchParams`), stati loading/error | M2-T3 | [ ] |
-| M2-T5 | `MonitorsPage`: search/status filter/paginazione in URL search params, `DataTable`, loading/error/empty | M2-T3 | [ ] |
-| M2-T6 | `IncidentsPage`: lista, stato/severità, ordinamento, empty state | M2-T3 | [ ] |
-| M2-T7 | Test con MSW/fixtures (range → richiesta corretta, filtri, paginazione, errore + retry); test compatibilità shape mock/api | M2-T4…T6 | [ ] |
-| M2-T8 | Learning log (`useEffect` vs derivazioni, custom Hook, server state vs UI state) | M2-T7 | [ ] |
+| M2-T1 | `services/apiClient.js` (fetch, errori normalizzati ProblemDetail) + `dashboardApi`, `monitorsApi`, `incidentsApi` con selezione adapter via `VITE_DATA_SOURCE` | M1 | [x] |
+| M2-T2 | Mock adapter asincrono (latenza simulata, errori simulabili) con stesso contratto dell'API | M2-T1 | [x] |
+| M2-T3 | TanStack Query: `QueryClientProvider`, `lib/queryKeys.js`, `useDashboardSummary(range)` | M2-T1 | [x] |
+| M2-T4 | Dashboard dinamica via `useDashboardSummary` (il `ResponseTimeChart` esiste già da M1), range in URL (`useSearchParams`), stati loading/error | M2-T3 | [x] |
+| M2-T5 | `MonitorsPage`: search/status filter/paginazione in URL search params, `DataTable`, loading/error/empty | M2-T3 | [x] |
+| M2-T6 | `IncidentsPage`: lista, stato/severità, ordinamento, empty state | M2-T3 | [x] |
+| M2-T7 | Test con MSW/fixtures (range → richiesta corretta, filtri, paginazione, errore + retry); test compatibilità shape mock/api | M2-T4…T6 | [x] |
+| M2-T8 | Learning log (`useEffect` vs derivazioni, custom Hook, server state vs UI state) | M2-T7 | [x] |
 
 **Criteri di accettazione M2:** frontend completamente funzionante senza backend; cambio range e filtri si riflettono nell'URL e nei dati; stati loading/error/empty coperti da test; lint/test/build verdi.
 
@@ -201,6 +201,8 @@ npm run dev   # http://localhost:5173
 | 2026-10-30 | M0 | ✅ Completata | Vite 8 + React 19 (JS). Esiti: `npm run lint` exit 0; `npm run format:check` ok; `npm run build` exit 0 (chunk principale 289 kB, chunk grafico 366 kB lazy); `npm run dev` → HTTP 200 su `/`, `/dashboard`, `/incidents`. Nessun file `.ts/.tsx`/`tsconfig` |
 | 2026-10-30 | M1 | ✅ Completata | `npx vitest run`: **73/73** test, 10 file. `npm run test:coverage`: statement 97%, branch 87%. Verifica visiva con Edge headless a 1366px e 375px (iframe), grafico Recharts renderizzato. `grep` conferma nessun `fetch`/`axios`/`XMLHttpRequest` in `src/` |
 | 2026-10-30 | M1-T10 review | ✅ SHIP | `quality-reviewer` (code-review): 0 blocker/high, 1 medium, 3 low, tutti risolti: (1) etichette 7d in UTC + tooltip con data (D-014); (2) test per `recentIncidents`, tie-break e metriche null; (3) gestione del focus nel drawer mobile, con test; (4) M1-T10 segnato come completato solo dopo la review |
+| 2026-10-30 | M2 | ✅ Completata | `npx vitest run`: **130/130** test, 16 file (MSW per `apiClient` e per il contract test mock/api). `npm run test:coverage`: statement 95,4%, branch 90,3%. `npm run lint` exit 0, `prettier --check` ok, `npm run build` ok (chunk principale 341 kB / 107 kB gzip, chunk grafico 366 kB lazy). Verifica visiva con Edge headless di `/dashboard?range=7d`, `/monitors?size=5&page=2`, `/incidents?status=OPEN` |
+| 2026-10-30 | M2 review | ✅ risolta | `quality-reviewer` (code-review): 1 medium, 2 low, tutti risolti con test: (1) la tabella "Service status" della dashboard ora segue lo stesso polling di 60 s dei KPI; (2) `StaleDataAlert` condiviso mostra l'avviso "could not be refreshed" in **tutti** i rami con dati vecchi (empty state, tabella servizi, dettaglio monitor); (3) `?page=` oltre il limite di un `int` Java torna a pagina 1 invece di generare un 400 senza via d'uscita |
 
 **Note M1**
 - `MonitorsPage` e `IncidentsPage` sono **anteprime in sola lettura**. Filtri, paginazione e stati loading/error arrivano in M2 con il service layer.
@@ -208,4 +210,12 @@ npm run dev   # http://localhost:5173
 - `/monitors/new` e `/monitors/:id/edit` sono placeholder che rimandano a M3. Un id sconosciuto mostra "Monitor not found".
 - Limiti noti: su mobile le tabelle scorrono orizzontalmente (un layout a card è previsto in M6 se necessario); Edge headless non scende sotto ~500px di finestra, quindi la verifica a 375px è stata fatta tramite iframe.
 
-**Prossimo passo:** M2-T1 (service layer + selezione dell'adapter), poi M2-T2 (mock adapter asincrono) e M2-T3 (TanStack Query).
+**Note M2**
+- Dipendenze aggiunte: `@tanstack/react-query` 5 (runtime), `msw` 2 (dev, solo test).
+- Contratto aggiornato: parametro `sort` per `/incidents`, chiarimenti C8–C10 (`API_CONTRACT.md` §7). Decisioni D-015…D-020.
+- Per vedere gli stati di caricamento/errore in dev: `VITE_MOCK_LATENCY_MS=1500` e/o `VITE_MOCK_FAILURE_RATE=0.5` in `frontend/.env.local`.
+- Lavoro in più rispetto al piano: `ErrorBoundary` sulle pagine (D-020), emerso dalla verifica visiva.
+- Nota per lo sviluppo: avviare **un solo** `npm run dev` alla volta. Un secondo server ri-ottimizza `node_modules/.vite` e il primo
+  risponde `504 Outdated Optimize Dep` ai chunk lazy (in quel caso basta riavviarlo).
+
+**Prossimo passo:** M3 — `lib/validation.js` + `MonitorForm` (M3-T1), poi mutation create/edit (M3-T2) e archive con `ConfirmDialog` (M3-T3).

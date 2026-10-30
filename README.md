@@ -13,8 +13,9 @@ di risposta e incidenti. È un progetto di apprendimento **React.js** full-stack
 |---|---|---|
 | M0 | Setup, tooling, contratto API, piano | ✅ |
 | M1 | Shell, routing, design system, dashboard statica | ✅ |
-| M2 | Service layer + adapter mock asincrono, TanStack Query, filtri nell'URL | ⏳ prossima |
-| M3–M6 | CRUD, backend Spring Boot, integrazione, qualità | ⏳ |
+| M2 | Service layer + adapter mock asincrono, TanStack Query, filtri nell'URL | ✅ |
+| M3 | CRUD monitor (form, validazione, archiviazione) in modalità mock | ⏳ prossima |
+| M4–M6 | Backend Spring Boot, integrazione, qualità | ⏳ |
 
 Dettagli in [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md).
 
@@ -35,7 +36,9 @@ Configurazione opzionale: copiare `frontend/.env.example` in `frontend/.env.loca
 
 | Variabile | Default | Descrizione |
 |---|---|---|
-| `VITE_DATA_SOURCE` | `mock` | Sorgente dati. Fino a M5 è supportato solo `mock` |
+| `VITE_DATA_SOURCE` | `mock` | Sorgente dati: `mock` (dati simulati, nessun backend) o `api` (REST API, backend da M4/M5) |
+| `VITE_MOCK_LATENCY_MS` | `400` | Solo mock: latenza simulata in ms (0–10000; `0` nei test) |
+| `VITE_MOCK_FAILURE_RATE` | `0` | Solo mock: quota di chiamate che falliscono con un 503 simulato (0–1), utile per vedere gli stati di errore |
 | `VITE_API_BASE_URL` | `/api/v1` | Base URL dell'API (usata da M5) |
 | `DEV_PORT` | `5173` | Porta del dev server (letta solo da Vite, non esposta al browser) |
 | `API_PROXY_TARGET` | `http://localhost:8080` | Destinazione del proxy `/api` in sviluppo |
@@ -72,8 +75,8 @@ api-monitor/
       │  └─ layout/             # AppShell, Sidebar, Header, PageHeader
       ├─ features/              # dashboard, monitors, incidents (pagine + componenti + hook)
       ├─ hooks/                 # hook trasversali (useDocumentTitle)
-      ├─ lib/                   # config, formattatori, metadati di stato, range temporali
-      ├─ services/mock/         # dataset demo deterministico + regole di dominio pure
+      ├─ lib/                   # config, QueryClient e query key, parametri URL, formattatori, range temporali
+      ├─ services/              # adapter dati: mock/ (dataset demo + regole di dominio) e api/ (fetch + ProblemDetail)
       ├─ styles/                # design token + stili globali
       └─ test/                  # setup e helper di test
 ```
@@ -82,11 +85,11 @@ api-monitor/
 
 | Route | Contenuto |
 |---|---|
-| `/dashboard` | KPI, trend dei tempi di risposta (24h/7d), ripartizione per stato, tabella servizi, incidenti recenti |
-| `/monitors` | Elenco dei monitor (sola lettura in M1) |
+| `/dashboard` | KPI, trend dei tempi di risposta (`?range=24h\|7d`), ripartizione per stato, tabella servizi, incidenti recenti; aggiornamento ogni 60 s |
+| `/monitors` | Elenco dei monitor con ricerca, filtro per stato e paginazione nell'URL (`?search=&status=&page=&size=`) |
 | `/monitors/:id` | Configurazione del monitor |
 | `/monitors/new`, `/monitors/:id/edit` | Placeholder: il form arriva in M3 |
-| `/incidents` | Elenco degli incidenti |
+| `/incidents` | Elenco degli incidenti con filtro per stato, ordinamento e paginazione nell'URL |
 | `*` | Pagina non trovata |
 
 ## Sicurezza

@@ -233,3 +233,116 @@ expect(screen.getByText(/daily buckets/)).toBeInTheDocument()
 - Quando spostare lo stato nell'URL invece di usare `useState`? (Risposta in M2 con `useSearchParams`.)
 - Server state e client state: perché TanStack Query e non `useEffect` + `fetch`? (M2.)
 - Il React Compiler rende superfluo `useMemo`? (Lettura consigliata: react.dev → *React Compiler*.)
+
+## M2 — Server state, URL state e service layer
+
+> Nota: `useDemoDashboard` e il `useMemo` citati in M1 (§9–§10) sono stati sostituiti da `useDashboardSummary` (TanStack Query).
+> I componenti di presentazione (`KpiCard`, `ResponseTimeChart`, …) non sono cambiati: era l'obiettivo del custom Hook.
+
+### 1. Server state vs UI state
+- **UI state:** esiste solo nel browser (drawer aperto, testo che si sta digitando). Si gestisce con `useState`.
+- **Server state:** è una *copia* di dati che appartengono al server. Può essere obsoleta, va ricaricata, può fallire e
+  va condivisa fra componenti. Gestirla a mano con `useState` + `useEffect` + `fetch` richiede di scrivere cache,
+  deduplica, annullamento, retry e race condition: è il lavoro che fa **TanStack Query**.
+- **Angular:** `HttpClient` + service con `BehaviorSubject`/`shareReplay` o signals. TanStack Query è la cache già pronta,
+  con un'API dichiarativa invece degli operatori RxJS.
+
+### 2. `useQuery` e le query key
+```js
+// features/dashboard/hooks/useDashboardSummary.js
+useQuery({
+  queryKey: queryKeys.dashboard.summary(range),          // ['dashboard', 'summary', { range }]
+  queryFn: ({ signal }) => dashboardApi.getSummary({ range }, { signal }),
+  placeholderData: keepPreviousData,
+  refetchInterval: 60_000,
+})
+```
+- La **key** identifica il dato in cache: se `range` cambia, cambia la key e parte una nuova richiesta. Tornando su un range
+  già visto la risposta è immediata.
+- Il `signal` (AbortController) annulla la richiesta se il componente si smonta o la key cambia: niente race condition.
+- `keepPreviousData` lascia a schermo i dati precedenti mentre arrivano i nuovi (`isPlaceholderData`), evitando
+  uno skeleton a ogni cambio pagina. `UpdatingRegion` li mostra attenuati con `aria-busy`.
+- Le key sono definite in un unico file (`lib/queryKeys.js`) e sono gerarchiche: in M3, dopo una mutation, basterà
+  `invalidateQueries({ queryKey: ['monitors'] })`.
+- **Angular:** lo `switchMap` su `route.queryParams` che annulla la richiesta precedente si ottiene qui gratis dalla key.
+
+### 3. Stati loading / error / empty come rami di render
+```jsx
+if (query.isPending) return <LoadingState label="Loading monitors…" />
+if (query.isError && !query.data) return <ErrorState title="Monitors unavailable" onRetry={() => query.refetch()} />
+if (page.totalElements === 0) return <EmptyState … />
+```
+- `isError && !data`: se un **refresh** fallisce, TanStack Query conserva i dati precedenti. Si mostra quindi un avviso
+  (`<StaleDataAlert query={query}>`, che non renderizza nulla negli altri casi) invece di sostituire la pagina con un errore.
+- Empty state diversi per casi diversi: "No monitors yet", "No monitors match your filters" (con "Clear filters") e
+  "This page is empty" (pagina oltre l'ultima, con "Go to first page").
+
+### 4. L'URL come stato (`useSearchParams`)
+```js
+const [searchParams, setSearchParams] = useSearchParams()
+const filters = readMonitorListParams(searchParams)      // valore DERIVATO, non copiato in useState
+setSearchParams((current) => withParams(current, updates, URL_DEFAULTS))
+```
+- Se un dato deve sopravvivere a refresh e link condivisi, o funzionare col tasto "indietro", va nell'URL. In quel caso
+  **non** si duplica in `useState`: lo si legge a ogni render.
+- I valori non validi (`?page=abc`) diventano il default; i default vengono rimossi dall'URL.
+- **Angular:** `ActivatedRoute.queryParamMap` + `router.navigate([], { queryParams, queryParamsHandling: 'merge' })`.
+
+### 5. `useEffect` o valore derivato?
+Nessun nuovo `useEffect` in M2. Alcuni esempi:
+- "Quando cambiano i filtri ricarica i dati" → si risolve con la query key, non con un effetto.
+- "Quando l'URL cambia, azzera la casella di ricerca" → si risolve con `key={filters.search}`: React rimonta il form con lo stato iniziale.
+- "Calcola il numero di pagine" → `Math.ceil(total / size)` durante il render.
+
+Regola: un effetto serve solo per sincronizzarsi con qualcosa **fuori** da React (DOM, listener, timer). Se il valore si
+può calcolare da props/stato, si calcola durante il render.
+
+### 6. `key` per azzerare lo stato di un componente
+```jsx
+<SearchForm key={filters.search} initialValue={filters.search} onSearch={onSearch} />
+```
+Quando la `key` cambia, React considera il componente un componente **nuovo**: lo smonta e lo rimonta, quindi
+`useState(initialValue)` riparte dal valore aggiornato. È il modo idiomatico per "resettare un form", senza effetti.
+
+### 7. Render prop
+```jsx
+<MonitorLoader monitorId={monitorId}>
+  {(monitor) => <MonitorDetails monitor={monitor} />}
+</MonitorLoader>
+```
+`MonitorLoader` gestisce caricamento, 404 ed errore. Il figlio è una **funzione** che riceve il monitor già caricato, quindi
+dettaglio e form di modifica condividono la stessa logica senza duplicarla. **Angular:** è simile a un `ng-template` con contesto.
+
+### 8. Inizializzatore lazy di `useState`
+```js
+const [queryClient] = useState(() => createQueryClient())
+```
+La funzione viene eseguita **una sola volta**. Con `useState(createQueryClient())` il client verrebbe ricreato a ogni render
+(e poi scartato). Si usa `useState` invece di una costante di modulo perché ogni test può creare il proprio client.
+
+### 9. Error boundary (class component)
+Un errore durante il render, ad esempio un chunk lazy non scaricabile, smonta **tutta** l'app e lascia una pagina bianca.
+`ErrorBoundary` lo intercetta con `static getDerivedStateFromError` e mostra un fallback. È l'unico caso in cui si scrive
+ancora un class component: non esiste un Hook equivalente. Non intercetta errori in event handler o codice asincrono:
+quelli delle query sono gestiti da TanStack Query (`isError`).
+**Angular:** è un `ErrorHandler` globale, ma con un ambito limitato a un sottoalbero.
+
+### 10. Test con MSW e test "di contratto"
+- **MSW** intercetta `fetch` a livello di rete: si testa l'adapter `api` reale (URL, query string, parsing di `ProblemDetail`) senza
+  mockare `fetch` a mano. Con `onUnhandledRequest: 'error'` ogni richiesta non prevista fa fallire il test.
+- `contract.test.js` esegue le stesse chiamate su adapter `mock` e `api` e confronta i risultati: garantisce che il mock
+  rispetti il contratto che il backend M4 implementerà.
+- Nei test di pagina, `vi.spyOn(monitorsApi, 'list').mockRejectedValueOnce(…)` simula un errore. Si verifica poi che
+  "Try again" ricarichi i dati.
+
+### Come spiegarlo in una demo (M2)
+> "I componenti non sanno da dove arrivano i dati: chiamano hook come `useMonitors(params)`, che usano TanStack Query
+> sopra un service layer. Una variabile d'ambiente sceglie fra adapter mock e API reale, e un test di contratto verifica che
+> si comportino allo stesso modo. Filtri e paginazione sono nell'URL, quindi un link riproduce la stessa vista. Ogni lista
+> ha stati di caricamento, errore con retry e vuoto distinti."
+
+### Domande aperte (risposte)
+- *Quando usare l'URL invece di `useState`?* Quando lo stato deve sopravvivere al refresh, essere condivisibile o seguire
+  la history (§4).
+- *Perché TanStack Query e non `useEffect` + `fetch`?* Per cache, annullamento, retry, polling e dati precedenti durante il
+  caricamento (§1–§2).

@@ -105,3 +105,47 @@ Formato: contesto → decisione → conseguenze. Stato: ✅ accettata · 🔄 da
 - **Decisione:** per `7d` le etichette sono sempre in UTC e la descrizione indica "daily buckets, UTC days"; per `24h`
   l'asse mostra l'ora locale. Il tooltip mostra sempre la data completa (`formatBucketTooltip`).
 - **Conseguenze:** nessuna ambiguità. Un test verifica il caso `America/New_York`.
+
+### D-015 — Service layer con due adapter (`mock` | `api`) già in M2
+- **Contesto:** la spec chiede che la UI non conosca l'origine dei dati e che il mock rispetti il contratto API.
+- **Decisione:** `services/index.js` sceglie l'adapter in base a `VITE_DATA_SOURCE` ed esporta `dashboardApi`, `monitorsApi`,
+  `incidentsApi`. Anche l'adapter `api` (`apiClient` con `fetch` + `ProblemDetail` → `ApiError`) viene implementato in M2.
+- **Verifica:** `services/contract.test.js` esegue le stesse chiamate sui due adapter (l'`api` contro handler MSW che rispondono
+  con l'output del mock) e confronta forma della risposta, parametri inviati e status di errore. La verifica end-to-end
+  con il backend reale è in M5.
+- **Conseguenze:** in M5 basterà cambiare `VITE_DATA_SOURCE`; i componenti e gli hook non cambiano.
+
+### D-016 — Mock in-process, MSW solo nei test
+- **Alternative:** (a) MSW nel browser (service worker) anche in dev; (b) adapter mock in-process.
+- **Decisione:** (b). L'adapter mock è una normale funzione asincrona con latenza abortibile (`VITE_MOCK_LATENCY_MS`) ed errori
+  503 simulabili (`VITE_MOCK_FAILURE_RATE`). MSW intercetta `fetch` **solo in Vitest** (`onUnhandledRequest: 'error'`).
+- **Motivo:** niente service worker da registrare né file in `public/`, debugging più semplice, nessuna richiesta di rete in demo.
+  `onUnhandledRequest: 'error'` fa fallire i test se parte una richiesta non prevista (salvaguardia "nessuna richiesta in uscita").
+
+### D-017 — Lo stato di filtri e paginazione sta nell'URL
+- **Decisione:** `range`, `search`, `status`, `sort`, `page` e `size` sono search params (`useSearchParams`). I valori di default
+  vengono rimossi dall'URL (`/dashboard` invece di `/dashboard?range=24h`). La pagina nell'URL parte da **1**, quella dell'API da **0**:
+  la conversione avviene in un unico punto (`toMonitorsQuery` / `toIncidentsQuery`). Valori non validi nell'URL vengono ignorati
+  e sostituiti dal default (nessun crash su URL modificati a mano). Cambiare un filtro riporta a pagina 1.
+- **Conseguenze:** link condivisibili e pulsante "indietro" coerente; nessuno stato duplicato fra URL e `useState`.
+
+### D-018 — Ricerca su submit, nessun debounce
+- **Decisione:** la casella di ricerca è uno stato locale (bozza) e diventa filtro URL solo con Invio o con il pulsante "Search".
+  Quando l'URL cambia dall'esterno (es. "Clear filters"), il form si azzera con `key={filters.search}`, senza `useEffect`.
+- **Motivo:** niente timer né effetti da spiegare, nessuna voce di history per ogni tasto premuto. Un debounce si potrà aggiungere
+  se servirà, ma con dataset piccoli non porta benefici.
+
+### D-019 — Aggiornamento: polling 60 s + pulsante Refresh
+- **Decisione:** la dashboard usa `refetchInterval: 60_000` (spec: 30–60 s), che TanStack Query sospende quando la tab non è visibile.
+  Il pulsante "Refresh" nell'header invalida tutte le query (`invalidateQueries()`) e mostra "Refreshing…" tramite `useIsFetching`.
+  `staleTime` = 30 s; retry al massimo 1 volta e solo per errori di rete o 5xx (`isRetryableError`), mai per 4xx.
+- **Errori durante un refresh:** se esistono dati precedenti restano visibili con un avviso (`StaleDataAlert`, con "Try again"), in ogni
+  ramo che li mostra, empty state compresi; `ErrorState` a pagina intera compare solo quando non c'è nulla da mostrare.
+  Anche la tabella "Service status" della dashboard (query separata) usa lo stesso intervallo di polling dei KPI.
+
+### D-020 — Error boundary attorno alle pagine
+- **Contesto:** durante la verifica visiva un chunk lazy non scaricabile (cache di Vite invalidata da un secondo dev server)
+  ha reso la pagina completamente bianca, perché un errore di render non gestito smonta tutto l'albero React.
+- **Decisione:** `ErrorBoundary` (class component, in `components/ui`) avvolge l'`<Outlet />` di `AppShell`, con un `ErrorState`
+  "This page failed to load" e il pulsante "Reload page". Sidebar e header restano utilizzabili, e la `resetKey` (pathname)
+  ripristina la UI quando si cambia pagina.

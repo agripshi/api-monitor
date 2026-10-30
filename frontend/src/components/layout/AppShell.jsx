@@ -1,10 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
-import { Outlet } from 'react-router'
+import { Outlet, useLocation } from 'react-router'
+import { ErrorBoundary } from '../ui/ErrorBoundary.jsx'
+import { ErrorState } from '../ui/ErrorState.jsx'
 import styles from './AppShell.module.css'
 import { Header } from './Header.jsx'
 import { Sidebar } from './Sidebar.jsx'
 
 const NAV_ID = 'primary-navigation'
+
+// A crashed page keeps the shell (navigation) usable; reloading also refetches stale lazy chunks.
+function PageCrashFallback() {
+  return (
+    <ErrorState
+      title="This page failed to load"
+      message="An unexpected error occurred. Reload the page or choose another section."
+      onRetry={() => globalThis.location.reload()}
+      retryLabel="Reload page"
+    />
+  )
+}
 
 /**
  * Application frame: sidebar + header + routed page content (<Outlet />).
@@ -16,6 +30,7 @@ export function AppShell() {
   const sidebarRef = useRef(null)
   const menuButtonRef = useRef(null)
   const mainRef = useRef(null)
+  const { pathname } = useLocation()
 
   // Dismissed (Escape / backdrop): focus goes back to the control that opened the drawer.
   const dismissNav = () => {
@@ -66,7 +81,9 @@ export function AppShell() {
           onToggleNav={() => setIsNavOpen((open) => !open)}
         />
         <main id="main-content" ref={mainRef} className={styles.content} tabIndex={-1}>
-          <Outlet />
+          <ErrorBoundary resetKey={pathname} fallback={<PageCrashFallback />}>
+            <Outlet />
+          </ErrorBoundary>
         </main>
       </div>
     </div>

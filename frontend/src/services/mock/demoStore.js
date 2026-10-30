@@ -1,16 +1,9 @@
-// Read-only demo data access used by M1 pages.
-// In M2 this module is replaced by async service modules (mock + api adapters)
-// consumed through TanStack Query, without changing presentational components.
+// In-memory demo dataset used by the mock adapter (the only module that reads it).
+// Generated once when the app loads, anchored to the current time.
+// M3 adds mutations (create/edit/archive) on top of this same object.
 
-import { buildDashboardSummary, listIncidentDtos, listMonitorDtos } from './domain.js'
 import { createDemoDataset } from './demoDataset.js'
 
-// Generated once when the app loads, anchored to the current time.
 const dataset = createDemoDataset()
 
-export const getDemoDashboardSummary = (range) => buildDashboardSummary(dataset, range)
-export const getDemoMonitors = () => listMonitorDtos(dataset)
-export const getDemoMonitorById = (id) =>
-  getDemoMonitors().find((monitor) => monitor.id === id) ?? null
-export const getDemoIncidents = () => listIncidentDtos(dataset)
-export const getDemoGeneratedAt = () => dataset.generatedAt
+export const getDemoDataset = () => dataset

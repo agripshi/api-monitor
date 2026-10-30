@@ -1,26 +1,28 @@
 import { useParams } from 'react-router'
 import { PageHeader } from '../../../components/layout/PageHeader.jsx'
 import { ButtonLink, Card, EmptyState } from '../../../components/ui'
-import { getDemoMonitorById } from '../../../services/mock/demoStore.js'
-import { MonitorNotFound } from '../components/MonitorNotFound.jsx'
+import { MonitorLoader } from '../components/MonitorLoader.jsx'
 
 // One page component serves both /monitors/new and /monitors/:monitorId/edit.
-// M1 placeholder: the controlled form, validation and mutations are delivered in M3.
+// Placeholder: the controlled form, validation and mutations are delivered in M3.
 export function MonitorFormPage() {
   const { monitorId } = useParams()
-  const isEdit = Boolean(monitorId)
-  const monitor = isEdit ? getDemoMonitorById(monitorId) : null
 
-  if (isEdit && !monitor) return <MonitorNotFound />
-
-  const backTo = isEdit ? `/monitors/${monitorId}` : '/monitors'
+  if (!monitorId) return <FormPlaceholder title="Create monitor" backTo="/monitors" />
 
   return (
+    <MonitorLoader monitorId={monitorId}>
+      {(monitor) => (
+        <FormPlaceholder title={`Edit ${monitor.name}`} backTo={`/monitors/${monitor.id}`} />
+      )}
+    </MonitorLoader>
+  )
+}
+
+function FormPlaceholder({ title, backTo }) {
+  return (
     <>
-      <PageHeader
-        title={isEdit ? `Edit ${monitor.name}` : 'Create monitor'}
-        description="Simulated monitor; no outbound network requests."
-      />
+      <PageHeader title={title} description="Simulated monitor; no outbound network requests." />
       <Card>
         <EmptyState
           title="Monitor form not available yet"

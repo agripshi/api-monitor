@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { Button } from './Button.jsx'
 import { DataTable } from './DataTable.jsx'
 import { EmptyState } from './EmptyState.jsx'
+import { ErrorBoundary } from './ErrorBoundary.jsx'
 import { ErrorState } from './ErrorState.jsx'
 import { Input } from './Input.jsx'
 import { SegmentedControl } from './SegmentedControl.jsx'
@@ -124,5 +125,30 @@ describe('DataTable', () => {
     )
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     expect(screen.getByText('Nothing here')).toBeInTheDocument()
+  })
+})
+
+describe('ErrorBoundary', () => {
+  function Boom() {
+    throw new Error('boom')
+  }
+
+  it('shows the fallback when a child throws and recovers when resetKey changes', () => {
+    // React reports caught render errors via console.error: keep the test output clean.
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { rerender } = render(
+      <ErrorBoundary resetKey="/a" fallback={<p>Fallback</p>}>
+        <Boom />
+      </ErrorBoundary>,
+    )
+    expect(screen.getByText('Fallback')).toBeInTheDocument()
+
+    rerender(
+      <ErrorBoundary resetKey="/b" fallback={<p>Fallback</p>}>
+        <p>Recovered</p>
+      </ErrorBoundary>,
+    )
+    expect(screen.getByText('Recovered')).toBeInTheDocument()
+    consoleError.mockRestore()
   })
 })
