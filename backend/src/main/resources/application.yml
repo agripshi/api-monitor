@@ -1,0 +1,49 @@
+spring:
+  application:
+    name: api-monitor-backend
+  profiles:
+    default: dev
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/apimonitor}
+    username: ${DB_USER:apimonitor}
+    password: ${DB_PASSWORD:apimonitor}
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Flyway is the only owner of the schema; Hibernate just checks that it matches the entities.
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+  jackson:
+    deserialization:
+      # Unknown JSON fields are rejected (contract C13) instead of silently ignored.
+      fail-on-unknown-properties: true
+      # 1.5 must not be silently truncated to 1 for integer fields.
+      accept-float-as-int: false
+    serialization:
+      write-dates-as-timestamps: false
+
+server:
+  port: 8080
+  error:
+    include-stacktrace: never
+    include-message: never
+
+management:
+  endpoints:
+    web:
+      base-path: /api/v1
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+app:
+  cors:
+    # Only the local Vite dev server; never a wildcard.
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  seed:
+    enabled: ${SEED_ENABLED:true}

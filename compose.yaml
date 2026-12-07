@@ -1,0 +1,23 @@
+# Local PostgreSQL for the backend (dev only). Start with: podman compose up -d db
+# (Docker works the same way: docker compose up -d db). Credentials are local-dev defaults,
+# override them with POSTGRES_* variables; never reuse them anywhere else.
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: api-monitor-db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-apimonitor}
+      POSTGRES_USER: ${POSTGRES_USER:-apimonitor}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-apimonitor}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - api-monitor-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-apimonitor} -d $${POSTGRES_DB:-apimonitor}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  api-monitor-data:
