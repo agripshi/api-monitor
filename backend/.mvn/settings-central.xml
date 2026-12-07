@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Optional: resolves dependencies from Maven Central only, ignoring any corporate mirror
-     (e.g. when the company Nexus is unreachable). Pass it as BOTH user and global settings (the mirror is in Maven's global conf):
-     mvnw -s .mvn/settings-central.xml -gs .mvn/settings-central.xml verify -->
+<!-- Intentionally empty. Loaded through .mvn/maven.config as BOTH user and global settings, so that no
+     local or corporate settings.xml (mirrors, proxies, credentials) is ever used: dependencies come from Maven Central only. -->
 <settings xmlns="http://maven.apache.org/SETTINGS/1.2.0"
           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
           xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.2.0 https://maven.apache.org/xsd/settings-1.2.0.xsd">

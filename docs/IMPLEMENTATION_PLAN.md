@@ -233,7 +233,7 @@ npm run dev   # http://localhost:5173
   health, dashboard coerente, CRUD, PATCH, simulate, errori ProblemDetail, filtri e paginazione). Smoke test con `curl` sul DB di compose:
   `/api/v1/health` → `{"status":"UP"}`, lista monitor (7 totali, 6 attivi nella dashboard) e 400 con `fieldErrors`. Nessuna richiesta in uscita.
 - Dati demo backend = stessi scenari del mock (dashboard: 6 monitor attivi, 3 UP / 1 DEGRADED / 1 DOWN / 1 UNKNOWN).
-- Build senza VPN: `-s .mvn/settings-central.xml -gs .mvn/settings-central.xml` (D-033).
+- Build autonoma: Maven Central tramite `backend/.mvn/maven.config` (D-033), nessun Nexus.
 - Non fatto: test `@WebMvcTest` separati (la validazione/404/paginazione sono coperti dai test di integrazione con MockMvc); nessun commit
   (li esegue l'utente).
 

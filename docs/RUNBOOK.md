@@ -26,7 +26,7 @@ Modalità mock: nessuna configurazione.
 
 | Sintomo | Causa / rimedio |
 |---|---|
-| Maven non scarica (Nexus) | VPN spenta: aggiungere `-s .mvn/settings-central.xml -gs .mvn/settings-central.xml` |
+| Maven non scarica | Il progetto usa solo Maven Central (`backend/.mvn/maven.config`): controllare la connessione a repo.maven.apache.org |
 | Test backend con Podman si bloccano | `$env:TESTCONTAINERS_RYUK_DISABLED='true'` |
 | Dashboard "0 up / tutti unknown" | Nessuno scheduler: i check sono vecchi. Usare **Run simulated check** |
 | "Outdated Optimize Dep" | Non avviare un secondo `vite dev`; per E2E si usa `vite preview` |

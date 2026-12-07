@@ -214,7 +214,7 @@ Formato: contesto → decisione → conseguenze. Stato: ✅ accettata · 🔄 da
   è vuota. UUID dei monitor/check derivati dal nome (stabili); le serie sono deterministiche (`Random` con seed). Gli id degli incidenti
   sono casuali. Nei test di integrazione si usa il seed per avere dati realistici.
 
-### D-033 — Build Maven senza Nexus aziendale (opzionale)
+### D-033 — Build Maven solo da Maven Central (automatico)
 - **Contesto:** il `settings.xml` **globale** di Maven (`conf/settings.xml`) mappa tutto sul Nexus aziendale, non raggiungibile senza VPN.
 - **Decisione:** file opzionale `backend/.mvn/settings-central.xml` (vuoto, solo Maven Central) da passare **sia** come `-s` sia come `-gs`.
   Non si modificano le impostazioni globali dell'utente. Con VPN attiva si usa il normale `mvnw`.
@@ -245,3 +245,5 @@ Formato: contesto → decisione → conseguenze. Stato: ✅ accettata · 🔄 da
 
 - **Problema:** con il dev server su una porta diversa da 5173 (es. 5174), le POST/PATCH/DELETE verso Spring ricevevano 403 `Invalid CORS request` (le GET passano perché senza Origin).
 - **Decisione:** il proxy rimuove `Origin` (la chiamata del browser è same-origin). Il CORS del backend resta limitato a `http://localhost:5173`, senza wildcard.
+
+**Aggiornamento (D-033):** il progetto è autonomo al 100%: `backend/.mvn/maven.config` passa automaticamente `-s`/`-gs` verso un settings vuoto, quindi nessun mirror o Nexus aziendale viene mai usato. Verificato con repository locale vuoto: tutte le dipendenze risolte da `central`.

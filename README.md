@@ -38,8 +38,8 @@ $env:JAVA_HOME = 'C:\Program Files\Java\jdk-17.0.20.1'   # serve il JDK 17
 ```
 
 Al primo avvio il seeder carica 7 monitor **SIMULATED** (`SEED_ENABLED=false` per disattivarlo). Nessuna richiesta parte mai verso
-i `targetUrl`. Se Maven non raggiunge il Nexus aziendale (VPN spenta) aggiungere
-`-s .mvn/settings-central.xml -gs .mvn/settings-central.xml` per usare Maven Central (D-033). Con Podman può servire
+i `targetUrl`. Maven usa **solo Maven Central**: `backend/.mvn/maven.config` ignora qualsiasi `settings.xml` locale
+o di rete aziendale (D-033), quindi non servono VPN né flag. Con Podman può servire
 `$env:TESTCONTAINERS_RYUK_DISABLED='true'` per i test.
 
 ## Avvio rapido (frontend, modalità mock)
