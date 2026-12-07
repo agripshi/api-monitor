@@ -1,48 +1,48 @@
 # API Monitor
 
-Dashboard web per monitorare lo stato di salute di API (UP / DEGRADED / DOWN / UNKNOWN), con KPI, trend dei tempi
-di risposta e incidenti. È un progetto di apprendimento **React.js** full-stack (React + Spring Boot + PostgreSQL).
+Web dashboard for monitoring the health of APIs (UP / DEGRADED / DOWN / UNKNOWN), with KPIs, response-time trends
+and incidents. It is a full-stack **React.js** learning project (React + Spring Boot + PostgreSQL).
 
-> ⚠️ **Dati simulati.** In **modalità mock** i check sono **generati localmente** da un dataset demo deterministico; in
-> **modalità API** li genera il backend (valori pseudo-casuali tramite "Run simulated check", seed demo) e li salva in PostgreSQL,
-> sempre marcati `SIMULATED`. In entrambi i casi l'applicazione **non effettua nessuna richiesta di rete** verso gli URL dei monitor, e l'interfaccia lo dichiara
-> sempre con il badge "Demo data — simulated checks".
+> ⚠️ **Simulated data.** In **mock mode** the checks are **generated locally** from a deterministic demo dataset; in
+> **API mode** the backend generates them (pseudo-random values via "Run simulated check", demo seed) and stores them in PostgreSQL,
+> always marked `SIMULATED`. In both cases the application **makes no network requests** to the monitors' URLs, and the interface always
+> states this with the badge "Demo data — simulated checks".
 
-## Stato
+## Status
 
-| Milestone | Contenuto | Stato |
+| Milestone | Content | Status |
 |---|---|---|
-| M0 | Setup, tooling, contratto API, piano | ✅ |
-| M1 | Shell, routing, design system, dashboard statica | ✅ |
-| M2 | Service layer + adapter mock asincrono, filtri nell'URL (TanStack Query rimosso nella Fase D, D-036) | ✅ |
-| M3 | CRUD monitor (form, validazione, archiviazione), dettaglio con check, grafico e incidenti, in modalità mock | ✅ |
-| M4 | Backend Spring Boot + PostgreSQL (Podman), API REST, seed demo SIMULATED, test con Testcontainers | ✅ |
-| M5 | Integrazione frontend/backend (adapter, proxy, "Run simulated check") e semplificazione React (D-034…D-036) | ✅ (verifica manuale in API mode a cura dell'utente) |
-| M6 | E2E Playwright + a11y, CI, architettura, runbook, evidenze | ✅ |
+| M0 | Setup, tooling, API contract, plan | ✅ |
+| M1 | Shell, routing, design system, static dashboard | ✅ |
+| M2 | Service layer + async mock adapter, filters in the URL (TanStack Query removed in Phase D, D-036) | ✅ |
+| M3 | Monitor CRUD (form, validation, archiving), detail view with checks, chart and incidents, in mock mode | ✅ |
+| M4 | Spring Boot + PostgreSQL backend (Podman), REST API, SIMULATED demo seed, tests with Testcontainers | ✅ |
+| M5 | Frontend/backend integration (adapter, proxy, "Run simulated check") and React simplification (D-034…D-036) | ✅ (manual verification in API mode to be done by the user) |
+| M6 | Playwright E2E + a11y, CI, architecture, runbook, evidence | ✅ |
 
-Dettagli in [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md).
+Details in [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md).
 
-## Prerequisiti
+## Prerequisites
 
-- **Node.js** ≥ 20.19 (raccomandato **24 LTS**, vedi `frontend/.nvmrc`) e npm ≥ 10
-- Per M4 e oltre: JDK 17, Maven 3.9+, un runtime di container per PostgreSQL: **Podman** (usato in questo progetto) o Docker
+- **Node.js** ≥ 20.19 (**24 LTS** recommended, see `frontend/.nvmrc`) and npm ≥ 10
+- For M4 and later: JDK 17, Maven 3.9+, a container runtime for PostgreSQL: **Podman** (used in this project) or Docker
 
-## Avvio del backend (M4)
+## Starting the backend (M4)
 
 ```powershell
-podman compose up -d db                         # PostgreSQL 17 su 127.0.0.1:5432 (con Docker: docker compose up -d db)
+podman compose up -d db                         # PostgreSQL 17 on 127.0.0.1:5432 (with Docker: docker compose up -d db)
 cd backend
-$env:JAVA_HOME = 'C:\Program Files\Java\jdk-17.0.20.1'   # serve il JDK 17
+$env:JAVA_HOME = 'C:\Program Files\Java\jdk-17.0.20.1'   # JDK 17 is required
 .\mvnw.cmd spring-boot:run                      # http://localhost:8080/api/v1/health
-.\mvnw.cmd verify                               # unit + integrazione (Testcontainers, usa Podman/Docker)
+.\mvnw.cmd verify                               # unit + integration (Testcontainers, uses Podman/Docker)
 ```
 
-Al primo avvio il seeder carica 7 monitor **SIMULATED** (`SEED_ENABLED=false` per disattivarlo). Nessuna richiesta parte mai verso
-i `targetUrl`. Maven usa **solo Maven Central**: `backend/.mvn/maven.config` ignora qualsiasi `settings.xml` locale
-o di rete aziendale (D-033), quindi non servono VPN né flag. Con Podman può servire
-`$env:TESTCONTAINERS_RYUK_DISABLED='true'` per i test.
+On first start the seeder loads 7 **SIMULATED** monitors (`SEED_ENABLED=false` to disable it). No request is ever sent to
+the `targetUrl` values. Maven uses **Maven Central only**: `backend/.mvn/maven.config` ignores any local or corporate-network
+`settings.xml` (D-033), so no VPN or flags are needed. With Podman you may need
+`$env:TESTCONTAINERS_RYUK_DISABLED='true'` for the tests.
 
-## Avvio rapido (frontend, modalità mock)
+## Quick start (frontend, mock mode)
 
 ```powershell
 cd frontend
@@ -50,93 +50,93 @@ npm install
 npm run dev          # http://localhost:5173
 ```
 
-Configurazione opzionale: copiare `frontend/.env.example` in `frontend/.env.local`.
+Optional configuration: copy `frontend/.env.example` to `frontend/.env.local`.
 
-**Modalità full-stack (API reale):** con DB e backend avviati (sezione sopra), creare `frontend/.env.local` con
-`VITE_DATA_SOURCE=api`, `VITE_API_BASE_URL=/api/v1`, `API_PROXY_TARGET=http://localhost:8080` e riavviare `npm run dev`.
-In DevTools → Network le chiamate vanno a `/api/v1/...`. I monitor diventano `UNKNOWN` se non hanno check recenti: usare
-**Run simulated check** nel dettaglio del monitor. Per tornare al mock, rimuovere `VITE_DATA_SOURCE` da `.env.local`.
+**Full-stack mode (real API):** with the DB and backend running (section above), create `frontend/.env.local` with
+`VITE_DATA_SOURCE=api`, `VITE_API_BASE_URL=/api/v1`, `API_PROXY_TARGET=http://localhost:8080` and restart `npm run dev`.
+In DevTools → Network the calls go to `/api/v1/...`. Monitors become `UNKNOWN` if they have no recent checks: use
+**Run simulated check** in the monitor detail. To go back to the mock, remove `VITE_DATA_SOURCE` from `.env.local`.
 
-| Variabile | Default | Descrizione |
+| Variable | Default | Description |
 |---|---|---|
-| `VITE_DATA_SOURCE` | `mock` | Sorgente dati: `mock` (dati simulati, nessun backend) o `api` (REST API, backend da M4/M5) |
-| `VITE_MOCK_LATENCY_MS` | `400` | Solo mock: latenza simulata in ms (0–10000; `0` nei test) |
-| `VITE_MOCK_FAILURE_RATE` | `0` | Solo mock: quota di chiamate che falliscono con un 503 simulato (0–1), utile per vedere gli stati di errore |
-| `VITE_API_BASE_URL` | `/api/v1` | Base URL dell'API (usata da M5) |
-| `DEV_PORT` | `5173` | Porta del dev server (letta solo da Vite, non esposta al browser) |
-| `API_PROXY_TARGET` | `http://localhost:8080` | Destinazione del proxy `/api` in sviluppo |
+| `VITE_DATA_SOURCE` | `mock` | Data source: `mock` (simulated data, no backend) or `api` (REST API, backend from M4/M5) |
+| `VITE_MOCK_LATENCY_MS` | `400` | Mock only: simulated latency in ms (0–10000; `0` in tests) |
+| `VITE_MOCK_FAILURE_RATE` | `0` | Mock only: share of calls that fail with a simulated 503 (0–1), useful for seeing the error states |
+| `VITE_API_BASE_URL` | `/api/v1` | API base URL (used from M5) |
+| `DEV_PORT` | `5173` | Dev server port (read only by Vite, not exposed to the browser) |
+| `API_PROXY_TARGET` | `http://localhost:8080` | Target of the `/api` proxy in development |
 
-## Script (cartella `frontend/`)
+## Scripts (`frontend/` folder)
 
-| Comando | Cosa fa |
+| Command | What it does |
 |---|---|
-| `npm run dev` | Dev server con HMR |
-| `npm run build` | Build di produzione in `dist/` |
-| `npm run preview` | Serve la build di produzione |
-| `npm run lint` | ESLint (regole React Hooks incluse) |
+| `npm run dev` | Dev server with HMR |
+| `npm run build` | Production build in `dist/` |
+| `npm run preview` | Serves the production build |
+| `npm run lint` | ESLint (React Hooks rules included) |
 | `npm run format` / `format:check` | Prettier |
-| `npm test` | Vitest in watch mode (`npm test -- --run` per una singola esecuzione) |
-| `npm run test:coverage` | Test con report di coverage |
+| `npm test` | Vitest in watch mode (`npm test -- --run` for a single run) |
+| `npm run test:coverage` | Tests with coverage report |
 
-## Struttura
+## Structure
 
 ```text
 api-monitor/
-├─ API_MONITOR_MASTER_SPEC.md   # specifica (fonte di verità)
-├─ AGENTS.md                    # regole per gli agenti AI
+├─ API_MONITOR_MASTER_SPEC.md   # specification (source of truth)
+├─ AGENTS.md                    # rules for AI agents
 ├─ .github/agents, .github/skills
 ├─ docs/
-│  ├─ IMPLEMENTATION_PLAN.md    # milestone, task, stato
-│  ├─ API_CONTRACT.md           # contratto REST v1 + regole di dominio
-│  ├─ DECISIONS.md              # decisioni tecniche
-│  └─ LEARNING_LOG.md           # concetti React applicati
+│  ├─ IMPLEMENTATION_PLAN.md    # milestones, tasks, status
+│  ├─ API_CONTRACT.md           # REST v1 contract + domain rules
+│  ├─ DECISIONS.md              # technical decisions
+│  └─ LEARNING_LOG.md           # React concepts applied
 └─ frontend/
    └─ src/
-      ├─ app/                   # App, tabella delle route, pagine di sistema (404)
+      ├─ app/                   # App, route table, system pages (404)
       ├─ components/
-      │  ├─ ui/                 # design system: Button, Card, StatusBadge, DataTable, stati…
+      │  ├─ ui/                 # design system: Button, Card, StatusBadge, DataTable, states…
       │  └─ layout/             # AppShell, Sidebar, Header, PageHeader
-      ├─ features/              # dashboard, monitors, incidents (pagine + componenti + hook)
-      ├─ hooks/                 # useFetch (lettura), useAction (scrittura), RefreshProvider, useDocumentTitle
-      ├─ lib/                   # config, parametri URL, formattatori, range temporali, validazione
-      ├─ services/              # adapter dati: mock/ (dataset demo + regole di dominio) e api/ (fetch + ProblemDetail)
-      ├─ styles/                # design token + stili globali
-      └─ test/                  # setup e helper di test
+      ├─ features/              # dashboard, monitors, incidents (pages + components + hooks)
+      ├─ hooks/                 # useFetch (read), useAction (write), RefreshProvider, useDocumentTitle
+      ├─ lib/                   # config, URL parameters, formatters, time ranges, validation
+      ├─ services/              # data adapters: mock/ (demo dataset + domain rules) and api/ (fetch + ProblemDetail)
+      ├─ styles/                # design tokens + global styles
+      └─ test/                  # test setup and helpers
 ```
 
-## Pagine
+## Pages
 
-| Route | Contenuto |
+| Route | Content |
 |---|---|
-| `/dashboard` | KPI, trend dei tempi di risposta (`?range=24h\|7d`), ripartizione per stato, tabella servizi, incidenti recenti; si aggiorna col pulsante Refresh |
-| `/monitors` | Elenco dei monitor con ricerca, filtro per stato e paginazione nell'URL (`?search=&status=&page=&size=`) |
-| `/monitors/:id` | Configurazione, ultimi check, grafico dei tempi di risposta, incidenti correlati, modifica e archiviazione (con conferma) |
-| `/monitors/new`, `/monitors/:id/edit` | Form controllato con validazione inline; in modalità mock le modifiche vivono in memoria e si perdono al ricaricamento |
-| `/incidents` | Elenco degli incidenti con filtro per stato, ordinamento e paginazione nell'URL |
-| `*` | Pagina non trovata |
+| `/dashboard` | KPIs, response-time trend (`?range=24h\|7d`), breakdown by status, services table, recent incidents; refreshes with the Refresh button |
+| `/monitors` | Monitor list with search, status filter and pagination in the URL (`?search=&status=&page=&size=`) |
+| `/monitors/:id` | Configuration, latest checks, response-time chart, related incidents, edit and archive (with confirmation) |
+| `/monitors/new`, `/monitors/:id/edit` | Controlled form with inline validation; in mock mode changes live in memory and are lost on reload |
+| `/incidents` | Incident list with status filter, sorting and pagination in the URL |
+| `*` | Not found page |
 
-## Sicurezza
+## Security
 
-- Nessuna chiamata in uscita verso `targetUrl`: gli URL sono solo metadati di visualizzazione.
-- Nessun segreto nel codice client (le variabili `VITE_*` sono pubbliche per definizione).
-- `.env*` è escluso da Git, con l'eccezione di `.env.example`.
+- No outbound calls to `targetUrl`: the URLs are display-only metadata.
+- No secrets in the client code (`VITE_*` variables are public by definition).
+- `.env*` is excluded from Git, except for `.env.example`.
 
-## Limiti noti e ambito
+## Known limitations and scope
 
-- I check sono **sempre simulati** (`SIMULATED`): "Run simulated check" genera un risultato casuale, non contatta il `targetUrl`.
-- Nessuno scheduler, polling, autenticazione o WebSocket: i monitor tornano `UNKNOWN` se non hanno check recenti (usare Refresh e "Run simulated check").
-- Nessuna cache né retry automatici sul frontend (D-036): ogni pagina rilegge i dati quando si apre.
-- In modalità mock i dati vivono in memoria e si perdono al reload.
+- Checks are **always simulated** (`SIMULATED`): "Run simulated check" generates a random result and does not contact the `targetUrl`.
+- No scheduler, polling, authentication or WebSocket: monitors go back to `UNKNOWN` if they have no recent checks (use Refresh and "Run simulated check").
+- No cache or automatic retries on the frontend (D-036): each page re-reads the data when it opens.
+- In mock mode the data lives in memory and is lost on reload.
 
-## Evidenze per l'obiettivo annuale
+## Evidence for the annual goal
 
-- Il percorso **Coursera su React** è stato completato e il certificato è stato ottenuto. La prova è **esterna** al repository
-  (certificato sul profilo Coursera dell'utente) e non è inclusa nel codice sorgente.
-- Dimostrazione pratica: questo progetto, con la demo in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) e gli esempi spiegati in
+- The **Coursera React** course has been completed and the certificate obtained. The proof is **external** to the repository
+  (certificate on the user's Coursera profile) and is not included in the source code.
+- Practical demonstration: this project, with the demo in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) and the examples explained in
   [docs/REACT_LEARNING_NOTES.md](docs/REACT_LEARNING_NOTES.md).
 
-## Documentazione
+## Documentation
 
-[Piano](docs/IMPLEMENTATION_PLAN.md) · [Contratto API](docs/API_CONTRACT.md) ·
-[Decisioni](docs/DECISIONS.md) · [Learning log](docs/LEARNING_LOG.md) · [Demo](docs/DEMO_SCRIPT.md) ·
-[Note React](docs/REACT_LEARNING_NOTES.md) · [Architettura](docs/ARCHITECTURE.md) · [Runbook](docs/RUNBOOK.md) · [Evidenze](docs/ANNUAL_GOAL_EVIDENCE.md)
+[Plan](docs/IMPLEMENTATION_PLAN.md) · [API contract](docs/API_CONTRACT.md) ·
+[Decisions](docs/DECISIONS.md) · [Learning log](docs/LEARNING_LOG.md) · [Demo](docs/DEMO_SCRIPT.md) ·
+[React notes](docs/REACT_LEARNING_NOTES.md) · [Architecture](docs/ARCHITECTURE.md) · [Runbook](docs/RUNBOOK.md) · [Evidence](docs/ANNUAL_GOAL_EVIDENCE.md)

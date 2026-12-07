@@ -1,249 +1,249 @@
-# Decision Log (ADR leggeri)
+# Decision Log (lightweight ADRs)
 
-Formato: contesto → decisione → conseguenze. Stato: ✅ accettata · 🔄 da rivedere · ⏳ aperta.
+Format: context → decision → consequences. Status: ✅ accepted · 🔄 to be reviewed · ⏳ open.
 
-| ID | Titolo | Stato | Milestone |
+| ID | Title | Status | Milestone |
 |---|---|---|---|
-| D-001 | JavaScript + JSX, niente TypeScript | ✅ | M0 |
-| D-002 | Vite 8 + template React JS, ESLint al posto di oxlint | ✅ | M0 |
-| D-003 | CSS Modules + design token in CSS custom properties | ✅ | M0/M1 |
-| D-004 | React Router 7+ in modalità dichiarativa (`react-router`) | ✅ | M1 |
-| D-005 | Recharts anticipato a M1, caricato in lazy | ✅ | M1 |
-| D-006 | Dataset demo deterministico + regole di dominio pure | ✅ | M1 |
-| D-007 | In M1 lo stato del range è `useState`; in M2 passa all'URL | 🔄 | M1 → M2 |
-| D-008 | `VITE_DATA_SOURCE` accetta solo `mock` fino a M5 | 🔄 | M0 → M5 |
-| D-009 | Icone SVG inline, nessuna icon library | ✅ | M1 |
-| D-010 | Vitest + Testing Library + jsdom; globals disattivati | ✅ | M0 |
-| D-011 | Node 25 in uso, Node 24 LTS raccomandato | ⏳ | M0 |
-| D-012 | Podman al posto di Docker per PostgreSQL (Compose + Testcontainers) | ✅ | M4 |
-| D-013 | Git locale, nessun remote né push | ✅ | M0 |
-| D-014 | Etichette dei bucket 7d in giorni UTC; tooltip con data completa | ✅ | M1 |
+| D-001 | JavaScript + JSX, no TypeScript | ✅ | M0 |
+| D-002 | Vite 8 + React JS template, ESLint instead of oxlint | ✅ | M0 |
+| D-003 | CSS Modules + design tokens as CSS custom properties | ✅ | M0/M1 |
+| D-004 | React Router 7+ in declarative mode (`react-router`) | ✅ | M1 |
+| D-005 | Recharts pulled forward to M1, lazy-loaded | ✅ | M1 |
+| D-006 | Deterministic demo dataset + pure domain rules | ✅ | M1 |
+| D-007 | In M1 the range state is `useState`; in M2 it moves to the URL | 🔄 | M1 → M2 |
+| D-008 | `VITE_DATA_SOURCE` accepts only `mock` until M5 | 🔄 | M0 → M5 |
+| D-009 | Inline SVG icons, no icon library | ✅ | M1 |
+| D-010 | Vitest + Testing Library + jsdom; globals disabled | ✅ | M0 |
+| D-011 | Node 25 in use, Node 24 LTS recommended | ⏳ | M0 |
+| D-012 | Podman instead of Docker for PostgreSQL (Compose + Testcontainers) | ✅ | M4 |
+| D-013 | Local Git, no remote and no push | ✅ | M0 |
+| D-014 | 7d bucket labels in UTC days; tooltip with full date | ✅ | M1 |
 
 ---
 
-### D-001 — JavaScript + JSX, niente TypeScript
-- **Contesto:** la spec (§4) richiede JavaScript + JSX. L'obiettivo è imparare React, non il sistema di tipi.
-- **Decisione:** file `.js`/`.jsx`. Le forme dei DTO sono documentate in `docs/API_CONTRACT.md` e nei JSDoc delle funzioni pubbliche.
-- **Conseguenze:** meno sicurezza a compile time. La compensano test unitari sulle regole di dominio e ESLint.
+### D-001 — JavaScript + JSX, no TypeScript
+- **Context:** the spec (§4) requires JavaScript + JSX. The goal is to learn React, not the type system.
+- **Decision:** `.js`/`.jsx` files. DTO shapes are documented in `docs/API_CONTRACT.md` and in the JSDoc of public functions.
+- **Consequences:** less compile-time safety. Unit tests on the domain rules and ESLint make up for it.
 
-### D-002 — Vite 8 + template React JS, ESLint al posto di oxlint
-- **Contesto:** `create-vite@9` genera un template React che usa **oxlint**. La spec richiede ESLint + Prettier.
-  Nota pratica: `npm create vite@latest frontend -- --template react` ha ignorato il flag e ha prodotto un template TypeScript vanilla.
-- **Decisione:** scaffold con `npx create-vite@9.3.3 frontend --template react --no-interactive`. oxlint è stato rimosso
-  e sostituito da ESLint 10 (flat config) con `@eslint/js`, `eslint-plugin-react-hooks` (preset `recommended`, che include le regole del React Compiler, ad esempio la purezza del render) e `eslint-plugin-react-refresh`, più `eslint-config-prettier`.
-- **Conseguenze:** lint più lento di oxlint, ma lo strumento è quello richiesto e le regole dei Hooks sono complete.
+### D-002 — Vite 8 + React JS template, ESLint instead of oxlint
+- **Context:** `create-vite@9` generates a React template that uses **oxlint**. The spec requires ESLint + Prettier.
+  Practical note: `npm create vite@latest frontend -- --template react` ignored the flag and produced a vanilla TypeScript template.
+- **Decision:** scaffold with `npx create-vite@9.3.3 frontend --template react --no-interactive`. oxlint was removed
+  and replaced by ESLint 10 (flat config) with `@eslint/js`, `eslint-plugin-react-hooks` (`recommended` preset, which includes the React Compiler rules, for example render purity) and `eslint-plugin-react-refresh`, plus `eslint-config-prettier`.
+- **Consequences:** linting is slower than with oxlint, but the tool is the one required and the Hooks rules are complete.
 
-### D-003 — CSS Modules + design token
-- **Contesto:** servono stile isolato per componente e coerenza visiva senza aggiungere librerie.
-- **Decisione:** `src/styles/tokens.css` definisce colori, spaziature, tipografia, raggi e layout come custom properties. Ogni componente ha il proprio `*.module.css`.
-  Niente CSS-in-JS né Tailwind.
-- **Conseguenze:** i nomi delle classi sono locali (simile a `ViewEncapsulation` in Angular). I temi sono possibili ridefinendo i token. Nei test le classi non vengono hashate (`classNameStrategy: 'non-scoped'`).
+### D-003 — CSS Modules + design tokens
+- **Context:** we need per-component isolated styling and visual consistency without adding libraries.
+- **Decision:** `src/styles/tokens.css` defines colors, spacing, typography, radii and layout as custom properties. Each component has its own `*.module.css`.
+  No CSS-in-JS and no Tailwind.
+- **Consequences:** class names are local (similar to `ViewEncapsulation` in Angular). Themes are possible by redefining the tokens. In tests, class names are not hashed (`classNameStrategy: 'non-scoped'`).
 
-### D-004 — React Router in modalità dichiarativa
-- **Contesto:** React Router 7+ offre tre modalità (declarative, data, framework).
-- **Decisione:** modalità **dichiarativa** (`BrowserRouter`, `Routes`, `Route`, `Outlet`, `NavLink`), con import da `react-router`.
-  Il data loading resta compito di TanStack Query (M2), non dei loader del router.
-- **Conseguenze:** API più semplice da imparare. Una sola libreria gestisce lo stato server.
+### D-004 — React Router in declarative mode
+- **Context:** React Router 7+ offers three modes (declarative, data, framework).
+- **Decision:** **declarative** mode (`BrowserRouter`, `Routes`, `Route`, `Outlet`, `NavLink`), importing from `react-router`.
+  Data loading remains the job of TanStack Query (M2), not of the router loaders.
+- **Consequences:** simpler API to learn. A single library manages server state.
 
-### D-005 — Recharts anticipato a M1, caricato in lazy
-- **Contesto:** il piano prevedeva i grafici in M2, ma la dashboard M1 (dati statici realistici) è più efficace con il trend.
-  Il primo build ha prodotto un chunk da ~650 kB con warning.
-- **Decisione:** Recharts è entrato in M1. Il componente grafico è caricato con `React.lazy` + `Suspense`, e il fallback è uno skeleton.
-- **Conseguenze:** chunk principale ~289 kB, chunk grafico ~366 kB caricato on demand, nessun warning. Il grafico ha sempre
-  un riassunto testuale (`figcaption`) per l'accessibilità. Nei test i contenuti del grafico vanno cercati con `findBy*`.
+### D-005 — Recharts pulled forward to M1, lazy-loaded
+- **Context:** the plan scheduled charts for M2, but the M1 dashboard (realistic static data) is more effective with the trend.
+  The first build produced a ~650 kB chunk with a warning.
+- **Decision:** Recharts entered in M1. The chart component is loaded with `React.lazy` + `Suspense`, and the fallback is a skeleton.
+- **Consequences:** main chunk ~289 kB, chart chunk ~366 kB loaded on demand, no warning. The chart always has
+  a text summary (`figcaption`) for accessibility. In tests, chart contents must be looked up with `findBy*`.
 
-### D-006 — Dataset demo deterministico + regole di dominio pure
-- **Contesto:** la spec vieta dati "live" finti e richiede dati simulati sempre etichettati e test basati su un unico dataset coerente.
-- **Decisione:** `services/mock/demoDataset.js` genera i check con un PRNG con seed (`mulberry32`, seed `20261030`)
-  ancorato all'istante di caricamento. Gli scenari sono fissi: un incidente risolto, un servizio degradato, un incidente
-  aperto, un monitor stale (`UNKNOWN`) e uno in pausa. Le regole (stato, KPI, P95, trend, incidenti) sono funzioni pure in `domain.js`, che il backend M4 deve replicare.
-- **Conseguenze:** i numeri sono stabili e verificabili. Il dataset non fa richieste di rete. Il frontend mostra sempre "Demo data — simulated checks".
+### D-006 — Deterministic demo dataset + pure domain rules
+- **Context:** the spec forbids fake "live" data and requires simulated data to always be labeled, and tests to be based on a single consistent dataset.
+- **Decision:** `services/mock/demoDataset.js` generates the checks with a seeded PRNG (`mulberry32`, seed `20261030`)
+  anchored to the load instant. The scenarios are fixed: one resolved incident, one degraded service, one open
+  incident, one stale monitor (`UNKNOWN`) and one paused. The rules (status, KPIs, P95, trend, incidents) are pure functions in `domain.js`, which the M4 backend must replicate.
+- **Consequences:** the numbers are stable and verifiable. The dataset makes no network requests. The frontend always shows "Demo data — simulated checks".
 
-### D-007 — Stato del range con `useState` in M1
-- **Contesto:** la spec chiede lo stato dei filtri nell'URL (M2).
-- **Decisione:** in M1 il selettore 24h/7d usa `useState` locale, che è più semplice e didattico. In M2 passerà a `useSearchParams`.
-- **Conseguenze:** in M1 il range non sopravvive al refresh né si può condividere tramite link. È un limite noto e accettato.
+### D-007 — Range state with `useState` in M1
+- **Context:** the spec asks for filter state in the URL (M2).
+- **Decision:** in M1 the 24h/7d selector uses local `useState`, which is simpler and better for learning. In M2 it will move to `useSearchParams`.
+- **Consequences:** in M1 the range does not survive a refresh and cannot be shared via a link. This is a known and accepted limitation.
 
-### D-008 — `VITE_DATA_SOURCE` limitato a `mock`
-- **Decisione:** `lib/config.js` accetta solo `mock`. Un valore diverso produce un `console.warn` e il ritorno a `mock`. L'adapter `api` arriverà in M5.
-- **Conseguenze:** non si può dichiarare "API mode" senza un backend reale.
+### D-008 — `VITE_DATA_SOURCE` limited to `mock`
+- **Decision:** `lib/config.js` accepts only `mock`. Any other value produces a `console.warn` and falls back to `mock`. The `api` adapter will arrive in M5.
+- **Consequences:** "API mode" cannot be declared without a real backend.
 
-### D-009 — Icone SVG inline
-- **Decisione:** `components/ui/Icon.jsx` contiene un piccolo set di path SVG (stile Lucide, disegnati a mano), con `aria-hidden`.
-- **Conseguenze:** nessuna dipendenza aggiuntiva. Il set va esteso a mano quando serve.
+### D-009 — Inline SVG icons
+- **Decision:** `components/ui/Icon.jsx` contains a small set of SVG paths (Lucide style, hand-drawn), with `aria-hidden`.
+- **Consequences:** no additional dependency. The set must be extended by hand when needed.
 
-### D-010 — Stack di test
-- **Decisione:** Vitest 4 (resolved da npm), jsdom, Testing Library, jest-dom (`@testing-library/jest-dom/vitest`), user-event.
-  I globals sono disattivati: si importa da `vitest` e il cleanup è registrato in `src/test/setup.js`. Il setup include uno stub di `ResizeObserver` per Recharts.
-- **Conseguenze:** i test sono espliciti e leggibili. Le query seguono le priorità di Testing Library (prima i ruoli accessibili).
+### D-010 — Test stack
+- **Decision:** Vitest 4 (resolved from npm), jsdom, Testing Library, jest-dom (`@testing-library/jest-dom/vitest`), user-event.
+  Globals are disabled: imports come from `vitest` and cleanup is registered in `src/test/setup.js`. The setup includes a `ResizeObserver` stub for Recharts.
+- **Consequences:** tests are explicit and readable. Queries follow the Testing Library priorities (accessible roles first).
 
-### D-011 — Versione di Node ⏳
-- **Contesto:** sulla macchina è installato Node 25.1.0, che non è LTS.
-- **Decisione:** `.nvmrc` = `24` e `engines.node >= 20.19.0`, il requisito di Vite 8. Lint, test e build sono verificati su Node 25.
-- **Azione:** installare Node 24 LTS prima di M6 e ri-verificare. La CI userà Node 24.
+### D-011 — Node version ⏳
+- **Context:** the machine has Node 25.1.0 installed, which is not LTS.
+- **Decision:** `.nvmrc` = `24` and `engines.node >= 20.19.0`, the Vite 8 requirement. Lint, tests and build are verified on Node 25.
+- **Action:** install Node 24 LTS before M6 and re-verify. CI will use Node 24.
 
-### D-012 — Podman al posto di Docker
-- **Contesto:** la spec (§4) chiede PostgreSQL 16+ con Docker Compose e, se possibile, Testcontainers. Docker non è installato, ma c'è
-  **Podman 5.8.3** con la macchina WSL `podman-machine-default` (rootful) attiva.
-- **Verifica (2026-10-30):** `podman run postgres:17-alpine` → `pg_isready` ok, `PostgreSQL 17.10`, porta pubblicata raggiungibile
-  da Windows. `podman compose` funziona tramite il provider `docker-compose` v5.1.1. La pipe compatibile Docker
-  `\\.\pipe\docker_engine` esiste, quindi Testcontainers dovrebbe funzionare (da confermare in M4-T8).
-- **Decisione:** usare Podman. Il `compose.yaml` resta standard (funziona con Docker e Podman) e usa `postgres:17-alpine`, già presente
-  in locale (soddisfa "16+"). Comando: `podman compose up -d`. Si scartano alternative più leggere (H2/PostgreSQL embedded)
-  perché farebbero divergere SQL e migrazioni Flyway dal database reale.
-- **Fallback:** se Testcontainers non riconosce Podman, impostare `DOCKER_HOST=npipe:////./pipe/podman-machine-default` e
-  `TESTCONTAINERS_RYUK_DISABLED=true`. I test unitari restano comunque indipendenti dai container (spec §10).
-- **Altro prerequisito M4:** `JAVA_HOME` deve puntare al JDK 17.
+### D-012 — Podman instead of Docker
+- **Context:** the spec (§4) asks for PostgreSQL 16+ with Docker Compose and, if possible, Testcontainers. Docker is not installed, but
+  **Podman 5.8.3** is, with the WSL machine `podman-machine-default` (rootful) running.
+- **Verification (2026-10-30):** `podman run postgres:17-alpine` → `pg_isready` ok, `PostgreSQL 17.10`, published port reachable
+  from Windows. `podman compose` works through the `docker-compose` v5.1.1 provider. The Docker-compatible pipe
+  `\\.\pipe\docker_engine` exists, so Testcontainers should work (to be confirmed in M4-T8).
+- **Decision:** use Podman. `compose.yaml` stays standard (works with Docker and Podman) and uses `postgres:17-alpine`, already available
+  locally (satisfies "16+"). Command: `podman compose up -d`. Lighter alternatives (H2/embedded PostgreSQL) are rejected
+  because they would make SQL and Flyway migrations diverge from the real database.
+- **Fallback:** if Testcontainers does not recognize Podman, set `DOCKER_HOST=npipe:////./pipe/podman-machine-default` and
+  `TESTCONTAINERS_RYUK_DISABLED=true`. Unit tests remain independent of containers anyway (spec §10).
+- **Other M4 prerequisite:** `JAVA_HOME` must point to JDK 17.
 
-### D-013 — Git solo locale
-- **Decisione:** l'utente ha approvato `git init` locale. Nessun remote, nessun push (spec §12).
+### D-013 — Local-only Git
+- **Decision:** the user approved a local `git init`. No remote, no push (spec §12).
 
-### D-014 — Etichette temporali del grafico
-- **Contesto:** i bucket giornalieri sono giorni **UTC** (spec §5.4). La review `quality-reviewer` ha rilevato che, formattate
-  nel fuso del browser, a ovest di UTC le etichette mostravano il giorno precedente. Inoltre nelle 24h il primo e l'ultimo
-  bucket (entrambi parziali) avevano la stessa etichetta oraria.
-- **Decisione:** per `7d` le etichette sono sempre in UTC e la descrizione indica "daily buckets, UTC days"; per `24h`
-  l'asse mostra l'ora locale. Il tooltip mostra sempre la data completa (`formatBucketTooltip`).
-- **Conseguenze:** nessuna ambiguità. Un test verifica il caso `America/New_York`.
+### D-014 — Chart time labels
+- **Context:** daily buckets are **UTC** days (spec §5.4). The `quality-reviewer` review found that, when formatted
+  in the browser's time zone, labels west of UTC showed the previous day. Also, in the 24h range the first and last
+  buckets (both partial) had the same hour label.
+- **Decision:** for `7d` the labels are always in UTC and the description says "daily buckets, UTC days"; for `24h`
+  the axis shows local time. The tooltip always shows the full date (`formatBucketTooltip`).
+- **Consequences:** no ambiguity. A test covers the `America/New_York` case.
 
-### D-015 — Service layer con due adapter (`mock` | `api`) già in M2
-- **Contesto:** la spec chiede che la UI non conosca l'origine dei dati e che il mock rispetti il contratto API.
-- **Decisione:** `services/index.js` sceglie l'adapter in base a `VITE_DATA_SOURCE` ed esporta `dashboardApi`, `monitorsApi`,
-  `incidentsApi`. Anche l'adapter `api` (`apiClient` con `fetch` + `ProblemDetail` → `ApiError`) viene implementato in M2.
-- **Verifica:** `services/contract.test.js` esegue le stesse chiamate sui due adapter (l'`api` contro handler MSW che rispondono
-  con l'output del mock) e confronta forma della risposta, parametri inviati e status di errore. La verifica end-to-end
-  con il backend reale è in M5.
-- **Conseguenze:** in M5 basterà cambiare `VITE_DATA_SOURCE`; i componenti e gli hook non cambiano.
+### D-015 — Service layer with two adapters (`mock` | `api`) already in M2
+- **Context:** the spec requires that the UI not know the data source and that the mock honor the API contract.
+- **Decision:** `services/index.js` picks the adapter based on `VITE_DATA_SOURCE` and exports `dashboardApi`, `monitorsApi`,
+  `incidentsApi`. The `api` adapter (`apiClient` with `fetch` + `ProblemDetail` → `ApiError`) is also implemented in M2.
+- **Verification:** `services/contract.test.js` runs the same calls on both adapters (the `api` one against MSW handlers that respond
+  with the mock's output) and compares response shape, parameters sent and error statuses. End-to-end verification
+  with the real backend is in M5.
+- **Consequences:** in M5 it will be enough to change `VITE_DATA_SOURCE`; components and hooks do not change.
 
-### D-016 — Mock in-process, MSW solo nei test
-- **Alternative:** (a) MSW nel browser (service worker) anche in dev; (b) adapter mock in-process.
-- **Decisione:** (b). L'adapter mock è una normale funzione asincrona con latenza abortibile (`VITE_MOCK_LATENCY_MS`) ed errori
-  503 simulabili (`VITE_MOCK_FAILURE_RATE`). MSW intercetta `fetch` **solo in Vitest** (`onUnhandledRequest: 'error'`).
-- **Motivo:** niente service worker da registrare né file in `public/`, debugging più semplice, nessuna richiesta di rete in demo.
-  `onUnhandledRequest: 'error'` fa fallire i test se parte una richiesta non prevista (salvaguardia "nessuna richiesta in uscita").
+### D-016 — In-process mock, MSW only in tests
+- **Alternatives:** (a) MSW in the browser (service worker) in dev too; (b) in-process mock adapter.
+- **Decision:** (b). The mock adapter is a normal async function with abortable latency (`VITE_MOCK_LATENCY_MS`) and simulable
+  503 errors (`VITE_MOCK_FAILURE_RATE`). MSW intercepts `fetch` **only in Vitest** (`onUnhandledRequest: 'error'`).
+- **Rationale:** no service worker to register and no files in `public/`, simpler debugging, no network requests in the demo.
+  `onUnhandledRequest: 'error'` makes tests fail if an unexpected request is sent (a "no outgoing requests" safeguard).
 
-### D-017 — Lo stato di filtri e paginazione sta nell'URL
-- **Decisione:** `range`, `search`, `status`, `sort`, `page` e `size` sono search params (`useSearchParams`). I valori di default
-  vengono rimossi dall'URL (`/dashboard` invece di `/dashboard?range=24h`). La pagina nell'URL parte da **1**, quella dell'API da **0**:
-  la conversione avviene in un unico punto (`toMonitorsQuery` / `toIncidentsQuery`). Valori non validi nell'URL vengono ignorati
-  e sostituiti dal default (nessun crash su URL modificati a mano). Cambiare un filtro riporta a pagina 1.
-- **Conseguenze:** link condivisibili e pulsante "indietro" coerente; nessuno stato duplicato fra URL e `useState`.
+### D-017 — Filter and pagination state lives in the URL
+- **Decision:** `range`, `search`, `status`, `sort`, `page` and `size` are search params (`useSearchParams`). Default values
+  are removed from the URL (`/dashboard` instead of `/dashboard?range=24h`). The page in the URL starts at **1**, the API's at **0**:
+  the conversion happens in a single place (`toMonitorsQuery` / `toIncidentsQuery`). Invalid values in the URL are ignored
+  and replaced by the default (no crash on hand-edited URLs). Changing a filter resets to page 1.
+- **Consequences:** shareable links and a consistent "back" button; no state duplicated between the URL and `useState`.
 
-### D-018 — Ricerca su submit, nessun debounce
-- **Decisione:** la casella di ricerca è uno stato locale (bozza) e diventa filtro URL solo con Invio o con il pulsante "Search".
-  Quando l'URL cambia dall'esterno (es. "Clear filters"), il form si azzera con `key={filters.search}`, senza `useEffect`.
-- **Motivo:** niente timer né effetti da spiegare, nessuna voce di history per ogni tasto premuto. Un debounce si potrà aggiungere
-  se servirà, ma con dataset piccoli non porta benefici.
+### D-018 — Search on submit, no debounce
+- **Decision:** the search box is local state (a draft) and becomes a URL filter only on Enter or via the "Search" button.
+  When the URL changes from outside (e.g. "Clear filters"), the form resets with `key={filters.search}`, without `useEffect`.
+- **Rationale:** no timers or effects to explain, no history entry for every key pressed. A debounce can be added
+  if needed, but with small datasets it brings no benefit.
 
-### D-019 — Aggiornamento: polling 60 s + pulsante Refresh
-- **Decisione:** la dashboard usa `refetchInterval: 60_000` (spec: 30–60 s), che TanStack Query sospende quando la tab non è visibile.
-  Il pulsante "Refresh" nell'header invalida tutte le query (`invalidateQueries()`) e mostra "Refreshing…" tramite `useIsFetching`.
-  `staleTime` = 30 s; retry al massimo 1 volta e solo per errori di rete o 5xx (`isRetryableError`), mai per 4xx.
-- **Errori durante un refresh:** se esistono dati precedenti restano visibili con un avviso (`StaleDataAlert`, con "Try again"), in ogni
-  ramo che li mostra, empty state compresi; `ErrorState` a pagina intera compare solo quando non c'è nulla da mostrare.
-  Anche la tabella "Service status" della dashboard (query separata) usa lo stesso intervallo di polling dei KPI.
+### D-019 — Refresh: 60 s polling + Refresh button
+- **Decision:** the dashboard uses `refetchInterval: 60_000` (spec: 30–60 s), which TanStack Query pauses when the tab is not visible.
+  The "Refresh" button in the header invalidates all queries (`invalidateQueries()`) and shows "Refreshing…" via `useIsFetching`.
+  `staleTime` = 30 s; retry at most once and only for network or 5xx errors (`isRetryableError`), never for 4xx.
+- **Errors during a refresh:** if previous data exists it stays visible with a warning (`StaleDataAlert`, with "Try again"), in every
+  branch that shows it, empty states included; a full-page `ErrorState` appears only when there is nothing to show.
+  The dashboard's "Service status" table (a separate query) also uses the same polling interval as the KPIs.
 
-### D-020 — Error boundary attorno alle pagine
-- **Contesto:** durante la verifica visiva un chunk lazy non scaricabile (cache di Vite invalidata da un secondo dev server)
-  ha reso la pagina completamente bianca, perché un errore di render non gestito smonta tutto l'albero React.
-- **Decisione:** `ErrorBoundary` (class component, in `components/ui`) avvolge l'`<Outlet />` di `AppShell`, con un `ErrorState`
-  "This page failed to load" e il pulsante "Reload page". Sidebar e header restano utilizzabili, e la `resetKey` (pathname)
-  ripristina la UI quando si cambia pagina.
+### D-020 — Error boundary around pages
+- **Context:** during visual verification a lazy chunk that could not be downloaded (Vite cache invalidated by a second dev server)
+  turned the page completely white, because an unhandled render error unmounts the whole React tree.
+- **Decision:** `ErrorBoundary` (class component, in `components/ui`) wraps the `<Outlet />` of `AppShell`, with an `ErrorState`
+  "This page failed to load" and a "Reload page" button. Sidebar and header remain usable, and the `resetKey` (pathname)
+  restores the UI when the page changes.
 
-### D-021 — Validazione condivisa in `lib/validation.js`
-- **Decisione:** le regole di spec §5.1 sono funzioni pure (`validateMonitor`) usate sia dal form (feedback immediato) sia dal mock
-  backend (`monitorMutations.js`), che le riesegue sempre: il controllo client è una comodità, mai una garanzia.
-  Il backend Spring (M4) replicherà le stesse regole e gli stessi messaggi.
+### D-021 — Shared validation in `lib/validation.js`
+- **Decision:** the spec §5.1 rules are pure functions (`validateMonitor`) used both by the form (immediate feedback) and by the mock
+  backend (`monitorMutations.js`), which always re-runs them: the client check is a convenience, never a guarantee.
+  The Spring backend (M4) will replicate the same rules and the same messages.
 
-### D-022 — Stato del form: `useState` + errori derivati
-- **Decisione:** i valori vivono in `useState` (stringhe, come negli `<input>`); gli errori client sono **derivati** a ogni render da
-  `validateMonitor(values)` e mostrati solo dopo blur o primo submit. Gli errori del server (`fieldErrors`) sono invece stato,
-  così i valori digitati sopravvivono a un salvataggio fallito (J5) e l'errore di un campo sparisce appena lo si modifica.
-- **Alternative scartate:** una libreria di form (react-hook-form): nasconderebbe proprio i concetti da imparare.
+### D-022 — Form state: `useState` + derived errors
+- **Decision:** values live in `useState` (strings, as in `<input>`s); client errors are **derived** on every render from
+  `validateMonitor(values)` and shown only after blur or the first submit. Server errors (`fieldErrors`) are instead state,
+  so typed values survive a failed save (J5) and a field's error disappears as soon as it is edited.
+- **Rejected alternatives:** a form library (react-hook-form): it would hide the very concepts to be learned.
 
-### D-023 — Toast con Context; Modal con portal
-- **Decisione:** `ToastProvider` + `useToast()` è l'unico uso di Context dell'app: qualsiasi componente deve poter annunciare
-  "salvato" senza passare callback in mezzo. Regione `aria-live="polite"` (senza `role="status"`, che si confonderebbe con gli spinner).
-  `Modal` è un `div role="dialog" aria-modal` renderizzato con `createPortal`, con focus iniziale, trap del Tab, Escape,
-  click sul backdrop e ripristino del focus: `<dialog>.showModal()` non è implementato in jsdom e quindi non testabile.
-  `ConfirmDialog` mette il focus su **Cancel** (azioni distruttive).
+### D-023 — Toast with Context; Modal with portal
+- **Decision:** `ToastProvider` + `useToast()` is the app's only use of Context: any component must be able to announce
+  "saved" without passing callbacks through intermediaries. `aria-live="polite"` region (without `role="status"`, which would be confused with spinners).
+  `Modal` is a `div role="dialog" aria-modal` rendered with `createPortal`, with initial focus, Tab trap, Escape,
+  backdrop click and focus restoration: `<dialog>.showModal()` is not implemented in jsdom and therefore not testable.
+  `ConfirmDialog` puts focus on **Cancel** (destructive actions).
 
-### D-024 — Unsaved-changes guard limitato
-- **Contesto:** `useBlocker` di React Router richiede un data router (`createBrowserRouter`); l'app usa `<BrowserRouter>`.
-- **Decisione:** `beforeunload` (chiusura/reload) + `ConfirmDialog` sul pulsante Cancel quando il form è modificato. La navigazione
-  tramite link interni **non** è bloccata. Migrare a un data router è possibile ma fuori scopo (M6).
+### D-024 — Limited unsaved-changes guard
+- **Context:** React Router's `useBlocker` requires a data router (`createBrowserRouter`); the app uses `<BrowserRouter>`.
+- **Decision:** `beforeunload` (close/reload) + `ConfirmDialog` on the Cancel button when the form is modified. Navigation
+  through internal links is **not** blocked. Migrating to a data router is possible but out of scope (M6).
 
-### D-025 — Semantica di archive e invalidazioni
-- **Decisione:** archive = soft delete (C12). Dopo create/update/archive si invalidano liste monitor e dashboard; dopo update si scrive
-  il dettaglio con `setQueryData`; dopo archive si rimuovono dettaglio e checks dalla cache (evita un 404 visibile) e si invalidano
-  gli incidenti. Ogni sezione del dettaglio (checks, incidenti) ha query e stati di errore propri.
+### D-025 — Archive semantics and invalidations
+- **Decision:** archive = soft delete (C12). After create/update/archive the monitor lists and dashboard are invalidated; after update the
+  detail is written with `setQueryData`; after archive the detail and checks are removed from the cache (avoids a visible 404) and the
+  incidents are invalidated. Each section of the detail (checks, incidents) has its own query and error states.
 
-### D-026 — Rinviati: "Run check" (M3-T5) e Playwright smoke
-- **"Run check" (P1):** generare un check cambierebbe lo stato derivato e gli incidenti, i cui id sono derivati dai check; richiede un
-  modello di incidenti persistente (M4). Rinviato senza impatto sui criteri di accettazione.
-- **Playwright:** non installato; la verifica visiva è fatta con Edge headless (screenshot) più i test RTL/MSW.
+### D-026 — Deferred: "Run check" (M3-T5) and Playwright smoke
+- **"Run check" (P1):** generating a check would change the derived status and the incidents, whose ids are derived from the checks; it requires a
+  persistent incident model (M4). Deferred with no impact on the acceptance criteria.
+- **Playwright:** not installed; visual verification is done with headless Edge (screenshots) plus the RTL/MSW tests.
 
-### D-027 — Spring Boot 3.5.16 (non 4.x)
-- **Contesto:** Spring Initializr oggi propone solo Boot 4.x; la spec (§4) chiede 3.5.x salvo ragioni forti.
-- **Decisione:** `spring-boot-starter-parent` **3.5.16** (ultima patch 3.5 su Maven Central), Java 17, Maven Wrapper. Nessuna ragione forte per 4.x.
+### D-027 — Spring Boot 3.5.16 (not 4.x)
+- **Context:** Spring Initializr currently offers only Boot 4.x; the spec (§4) asks for 3.5.x unless there are strong reasons.
+- **Decision:** `spring-boot-starter-parent` **3.5.16** (latest 3.5 patch on Maven Central), Java 17, Maven Wrapper. No strong reason for 4.x.
 
-### D-028 — Schema solo via Flyway; un solo incidente aperto garantito dal DB
-- **Decisione:** `V1__create_schema.sql` con vincoli CHECK che rispecchiano la validazione e indice univoco parziale
-  `ux_incidents_one_open_per_monitor (monitor_id) WHERE resolved_at IS NULL`. Hibernate in `ddl-auto=validate` (non genera lo schema).
-  Le entità usano `UUID monitorId` semplice (niente `@ManyToOne`): meno query nascoste (N+1) e DTO espliciti. Le tabelle sono sempre `public.`.
+### D-028 — Schema only via Flyway; a single open incident guaranteed by the DB
+- **Decision:** `V1__create_schema.sql` with CHECK constraints that mirror the validation and a partial unique index
+  `ux_incidents_one_open_per_monitor (monitor_id) WHERE resolved_at IS NULL`. Hibernate runs with `ddl-auto=validate` (it does not generate the schema).
+  Entities use a plain `UUID monitorId` (no `@ManyToOne`): fewer hidden queries (N+1) and explicit DTOs. Tables are always `public.`.
 
-### D-029 — Stato derivato filtrato in memoria
-- **Contesto:** `currentStatus` non è salvato (dipende da `now` e dall'intervallo).
-- **Decisione:** `GET /monitors` carica i monitor filtrati (`search`, `enabled`), una sola query per l'ultimo check di ciascuno
-  (sottoquery `max(checked_at)`, pareggio → id minore) e filtra/pagina in memoria. Adeguato al volume MVP; con migliaia di monitor
-  servirebbe una vista o colonna materializzata.
+### D-029 — Derived status filtered in memory
+- **Context:** `currentStatus` is not stored (it depends on `now` and on the interval).
+- **Decision:** `GET /monitors` loads the filtered monitors (`search`, `enabled`), runs a single query for each one's latest check
+  (`max(checked_at)` subquery, tie → lowest id) and filters/paginates in memory. Adequate for the MVP volume; with thousands of monitors
+  a view or a materialized column would be needed.
 
-### D-030 — Validazione manuale e semantica PATCH
-- **Decisione:** `MonitorValidator` non usa annotazioni, così i messaggi coincidono con quelli del frontend. PATCH valida il risultato
-  **unito** ma riporta solo i campi modificati (più `timeoutMs` se cambia la soglia). Campi sconosciuti → 400 "This field is not
-  supported." (`fail-on-unknown-properties`); `mode` diverso da `SIMULATED` → 422; `accept-float-as-int=false` per rifiutare `1.5`.
-  `null` in PATCH = campo non inviato; `description: ""` la cancella.
+### D-030 — Manual validation and PATCH semantics
+- **Decision:** `MonitorValidator` uses no annotations, so the messages match those of the frontend. PATCH validates the **merged**
+  result but reports only the modified fields (plus `timeoutMs` if the threshold changes). Unknown fields → 400 "This field is not
+  supported." (`fail-on-unknown-properties`); `mode` other than `SIMULATED` → 422; `accept-float-as-int=false` to reject `1.5`.
+  `null` in PATCH = field not sent; `description: ""` clears it.
 
-### D-031 — `POST /monitors/{id}/checks/simulate` e `CheckSimulator`
-- **Decisione:** genera un check SIMULATED con `RandomGenerator` iniettato (≈5% timeout, 5% HTTP error, 15% lento) e applica
-  `IncidentRules` (apre/risolve). Monitor disabilitato → 409. Non fa mai richieste HTTP verso `targetUrl`. Questo chiude anche D-026 lato backend;
-  il pulsante "Run check" nella UI resta per M5/M6.
+### D-031 — `POST /monitors/{id}/checks/simulate` and `CheckSimulator`
+- **Decision:** generates a SIMULATED check with an injected `RandomGenerator` (≈5% timeout, 5% HTTP error, 15% slow) and applies
+  `IncidentRules` (opens/resolves). Disabled monitor → 409. It never makes HTTP requests to `targetUrl`. This also closes D-026 on the backend side;
+  the "Run check" button in the UI remains for M5/M6.
 
-### D-032 — Seeder demo idempotente
-- **Decisione:** `DemoDataSeeder` (attivo con `app.seed.enabled`, default true in dev) carica 7 monitor come il mock del frontend solo se la tabella
-  è vuota. UUID dei monitor/check derivati dal nome (stabili); le serie sono deterministiche (`Random` con seed). Gli id degli incidenti
-  sono casuali. Nei test di integrazione si usa il seed per avere dati realistici.
+### D-032 — Idempotent demo seeder
+- **Decision:** `DemoDataSeeder` (active with `app.seed.enabled`, default true in dev) loads 7 monitors like the frontend mock only if the table
+  is empty. Monitor/check UUIDs are derived from the name (stable); the series are deterministic (`Random` with a seed). Incident ids
+  are random. Integration tests use the seed to have realistic data.
 
-### D-033 — Build Maven solo da Maven Central (automatico)
-- **Contesto:** il `settings.xml` **globale** di Maven (`conf/settings.xml`) mappa tutto sul Nexus aziendale, non raggiungibile senza VPN.
-- **Decisione:** file opzionale `backend/.mvn/settings-central.xml` (vuoto, solo Maven Central) da passare **sia** come `-s` sia come `-gs`.
-  Non si modificano le impostazioni globali dell'utente. Con VPN attiva si usa il normale `mvnw`.
-- **Test e Podman:** Testcontainers funziona con Podman senza `DOCKER_HOST` (pipe compatibile); `TESTCONTAINERS_RYUK_DISABLED=true` per prudenza.
+### D-033 — Maven build only from Maven Central (automatic)
+- **Context:** Maven's **global** `settings.xml` (`conf/settings.xml`) maps everything to the corporate Nexus, which is not reachable without a VPN.
+- **Decision:** optional file `backend/.mvn/settings-central.xml` (empty, Maven Central only) to be passed **both** as `-s` and as `-gs`.
+  The user's global settings are not modified. With the VPN active, the regular `mvnw` is used.
+- **Tests and Podman:** Testcontainers works with Podman without `DOCKER_HOST` (compatible pipe); `TESTCONTAINERS_RYUK_DISABLED=true` as a precaution.
 
-### D-036 — TanStack Query sostituito da `useFetch` / `useAction` (Fase D della semplificazione)
-- **Contesto:** il progetto serve a imparare i fondamentali di React; cache, chiavi e invalidazioni di TanStack Query nascondevano `useState`/`useEffect`.
-- **Decisione:** `src/hooks/useFetch.js` (useState + useEffect + `AbortController`, stessa forma del risultato: `data`, `error`, `isPending`, `isError`, `isUpdating`, `refetch`),
-  `useAction.js` per POST/PATCH/DELETE e un `RefreshContext` (contatore incrementato dal pulsante "Refresh" dell'header e dopo "Run simulated check").
-  Il polling della dashboard di 60 s è rimosso (si usa Refresh). Nessuna cache né retry automatici: ogni pagina rilegge i dati quando si apre. `@tanstack/react-query` e `queryKeys`/`queryClient` sono eliminati.
-- **Invariati:** design, route, filtri nell'URL (`useSearchParams`), componenti di presentazione, `MonitorForm` (già un solo stato `values` e un `setField`), servizi e adapter. Le D-0xx precedenti su TanStack restano come storia.
+### D-036 — TanStack Query replaced by `useFetch` / `useAction` (Phase D of the simplification)
+- **Context:** the project exists to learn React fundamentals; TanStack Query's cache, keys and invalidations hid `useState`/`useEffect`.
+- **Decision:** `src/hooks/useFetch.js` (useState + useEffect + `AbortController`, same result shape: `data`, `error`, `isPending`, `isError`, `isUpdating`, `refetch`),
+  `useAction.js` for POST/PATCH/DELETE and a `RefreshContext` (a counter incremented by the header's "Refresh" button and after "Run simulated check").
+  The 60 s dashboard polling is removed (Refresh is used instead). No automatic cache or retries: each page re-reads its data when it opens. `@tanstack/react-query` and `queryKeys`/`queryClient` are removed.
+- **Unchanged:** design, routes, filters in the URL (`useSearchParams`), presentational components, `MonitorForm` (already a single `values` state and a `setField`), services and adapters. The earlier D-0xx entries about TanStack remain as history.
 
-### D-034 — I test usano sempre il mock, anche con `.env.local` in modalità `api`
-- **Contesto:** Vite carica `.env.local` anche in modalità `test`: con `VITE_DATA_SOURCE=api` i test di pagina chiamavano il backend reale.
-- **Decisione:** `vite.config.js` imposta `test.env.VITE_DATA_SOURCE = 'mock'`. I test contro il backend reale sono separati e opt-in (`liveApi.test.js`, saltato senza `VITE_API_BASE_URL` assoluto).
+### D-034 — Tests always use the mock, even with `.env.local` in `api` mode
+- **Context:** Vite loads `.env.local` in `test` mode too: with `VITE_DATA_SOURCE=api` the page tests called the real backend.
+- **Decision:** `vite.config.js` sets `test.env.VITE_DATA_SOURCE = 'mock'`. Tests against the real backend are separate and opt-in (`liveApi.test.js`, skipped without an absolute `VITE_API_BASE_URL`).
 
-### D-035 — "Run simulated check" in entrambe le modalità
-- **Decisione:** `monitors.runCheck(id)` esiste in `apiAdapter` (`POST /monitors/{id}/checks/simulate`) e in `mockAdapter` (`runSimulatedCheck`: aggiunge un check SIMULATED, rideriva gli incidenti, 409 se il monitor è in pausa). Nessuna richiesta verso `targetUrl`.
-  Il pulsante in `MonitorDetailPage` è disabilitato in corso/in pausa, mostra `Running…` e, a fine chiamata, invalida dettaglio, check, liste, incidenti e dashboard. Chiude D-026.
-## D-037 — E2E in modalità mock su Edge con vite preview (M6)
+### D-035 — "Run simulated check" in both modes
+- **Decision:** `monitors.runCheck(id)` exists in `apiAdapter` (`POST /monitors/{id}/checks/simulate`) and in `mockAdapter` (`runSimulatedCheck`: adds a SIMULATED check, re-derives the incidents, 409 if the monitor is paused). No requests to `targetUrl`.
+  The button in `MonitorDetailPage` is disabled while running/paused, shows `Running…` and, when the call finishes, invalidates detail, checks, lists, incidents and dashboard. Closes D-026.
+## D-037 — E2E in mock mode on Edge with vite preview (M6)
 
-- **Decisione:** Playwright usa il canale `msedge` (nessun download di browser), dati mock senza latenza/errori, server `vite build` + `vite preview` sulla porta 5199 per non toccare il dev server.
-- **Controlli a11y:** axe (WCAG 2 A/AA) e assenza di overflow orizzontale a 1366px e 375px su dashboard, monitors, incidents, nuovo monitor.
-- **Fix emerso:** `--color-success` da #13804a a #0f6e3f (contrasto 4.39 → >5:1 sui badge UP).
+- **Decision:** Playwright uses the `msedge` channel (no browser download), mock data with no latency/errors, a `vite build` + `vite preview` server on port 5199 so as not to touch the dev server.
+- **a11y checks:** axe (WCAG 2 A/AA) and no horizontal overflow at 1366px and 375px on dashboard, monitors, incidents, new monitor.
+- **Fix that emerged:** `--color-success` from #13804a to #0f6e3f (contrast 4.39 → >5:1 on UP badges).
 
 
-## D-038 — Il proxy Vite non inoltra l'header Origin
+## D-038 — The Vite proxy does not forward the Origin header
 
-- **Problema:** con il dev server su una porta diversa da 5173 (es. 5174), le POST/PATCH/DELETE verso Spring ricevevano 403 `Invalid CORS request` (le GET passano perché senza Origin).
-- **Decisione:** il proxy rimuove `Origin` (la chiamata del browser è same-origin). Il CORS del backend resta limitato a `http://localhost:5173`, senza wildcard.
-
-**Aggiornamento (D-033):** il progetto è autonomo al 100%: `backend/.mvn/maven.config` passa automaticamente `-s`/`-gs` verso un settings vuoto, quindi nessun mirror o Nexus aziendale viene mai usato. Verificato con repository locale vuoto: tutte le dipendenze risolte da `central`.
+- **Problem:** with the dev server on a port other than 5173 (e.g. 5174), POST/PATCH/DELETE requests to Spring received 403 `Invalid CORS request` (GETs pass because they have no Origin).
+- **Decision:** the proxy removes `Origin` (the browser call is same-origin). The backend CORS stays limited to `http://localhost:5173`, with no wildcard.
+
+**Update (D-033):** the project is 100% self-contained: `backend/.mvn/maven.config` automatically passes `-s`/`-gs` pointing to an empty settings file, so no corporate mirror or Nexus is ever used. Verified with an empty local repository: all dependencies resolved from `central`.

@@ -1,9 +1,9 @@
-# Architettura
+# Architecture
 
-## Panoramica
+## Overview
 
 ```
-Browser (React 19 + Vite)                    Spring Boot 3.5 (porta 8080)         PostgreSQL 17
+Browser (React 19 + Vite)                    Spring Boot 3.5 (port 8080)          PostgreSQL 17
 ┌──────────────────────────────┐   /api/v1   ┌────────────────────────────┐       ┌────────────┐
 │ pages → hooks → services     │ ──────────▶ │ controller → service → repo │ ───▶ │ public.*   │
 │   (useFetch/useAction)       │   (proxy    │ StatusRules, seed SIMULATED │       │ (Flyway)   │
@@ -13,28 +13,28 @@ Browser (React 19 + Vite)                    Spring Boot 3.5 (porta 8080)       
 
 ## Frontend (`frontend/src`)
 
-- `app/` — `App.jsx` (provider + router), rotte.
-- `components/` — componenti riutilizzabili (layout, UI, grafico, badge di stato).
-- `features/{dashboard,monitors,incidents}` — pagine, hook e componenti per funzionalità.
-- `hooks/` — `useFetch` (lettura, AbortController), `useAction` (scrittura), `RefreshProvider` (ricarica globale). Vedi D-036.
-- `services/` — `index.js` sceglie l'adapter da `VITE_DATA_SOURCE`: `mock/` (dati in memoria, async) oppure `api/` (fetch verso `/api/v1`).
-- `styles/` — token CSS e CSS Modules per componente.
+- `app/` — `App.jsx` (provider + router), routes.
+- `components/` — reusable components (layout, UI, chart, status badge).
+- `features/{dashboard,monitors,incidents}` — pages, hooks and components per feature.
+- `hooks/` — `useFetch` (read, AbortController), `useAction` (write), `RefreshProvider` (global reload). See D-036.
+- `services/` — `index.js` picks the adapter from `VITE_DATA_SOURCE`: `mock/` (in-memory data, async) or `api/` (fetch to `/api/v1`).
+- `styles/` — CSS tokens and per-component CSS Modules.
 
-Flusso dati: pagina → hook (`useFetch`) → `services` → adapter → dati. Gli errori arrivano come `ApiError` (ProblemDetail con `fieldErrors`).
+Data flow: page → hook (`useFetch`) → `services` → adapter → data. Errors arrive as `ApiError` (ProblemDetail with `fieldErrors`).
 
 ## Backend (`backend/`)
 
-Controller REST → service → repository JPA su PostgreSQL; migrazioni con Flyway; `StatusRules` deriva lo stato
-(UNKNOWN se l'ultimo check è più vecchio di 3× l'intervallo). CORS limitato a `http://localhost:5173`.
-Contratto: [API_CONTRACT.md](API_CONTRACT.md).
+REST controller → service → JPA repository on PostgreSQL; migrations with Flyway; `StatusRules` derives the status
+(UNKNOWN if the latest check is older than 3× the interval). CORS restricted to `http://localhost:5173`.
+Contract: [API_CONTRACT.md](API_CONTRACT.md).
 
-## Vincoli di sicurezza e dati
+## Security and data constraints
 
-- I check sono **sempre SIMULATED** e dichiarati come tali nella UI.
-- `targetUrl` è solo metadato: **nessuna richiesta HTTP in uscita** verso di esso.
-- Nessun segreto nelle variabili `VITE_*`; nessuna auth, scheduler o WebSocket in questa versione.
-- Tabelle sempre qualificate con `public.`.
+- Checks are **always SIMULATED** and declared as such in the UI.
+- `targetUrl` is metadata only: **no outbound HTTP request** is made to it.
+- No secrets in `VITE_*` variables; no auth, scheduler or WebSocket in this version.
+- Tables are always qualified with `public.`.
 
-## Test
+## Tests
 
-Vitest + Testing Library + MSW (frontend, 178 test), Testcontainers (backend), Playwright + axe (E2E in modalità mock).
+Vitest + Testing Library + MSW (frontend, 178 tests), Testcontainers (backend), Playwright + axe (E2E in mock mode).
