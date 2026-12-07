@@ -182,3 +182,66 @@ Formato: contesto → decisione → conseguenze. Stato: ✅ accettata · 🔄 da
 - **"Run check" (P1):** generare un check cambierebbe lo stato derivato e gli incidenti, i cui id sono derivati dai check; richiede un
   modello di incidenti persistente (M4). Rinviato senza impatto sui criteri di accettazione.
 - **Playwright:** non installato; la verifica visiva è fatta con Edge headless (screenshot) più i test RTL/MSW.
+
+### D-027 — Spring Boot 3.5.16 (non 4.x)
+- **Contesto:** Spring Initializr oggi propone solo Boot 4.x; la spec (§4) chiede 3.5.x salvo ragioni forti.
+- **Decisione:** `spring-boot-starter-parent` **3.5.16** (ultima patch 3.5 su Maven Central), Java 17, Maven Wrapper. Nessuna ragione forte per 4.x.
+
+### D-028 — Schema solo via Flyway; un solo incidente aperto garantito dal DB
+- **Decisione:** `V1__create_schema.sql` con vincoli CHECK che rispecchiano la validazione e indice univoco parziale
+  `ux_incidents_one_open_per_monitor (monitor_id) WHERE resolved_at IS NULL`. Hibernate in `ddl-auto=validate` (non genera lo schema).
+  Le entità usano `UUID monitorId` semplice (niente `@ManyToOne`): meno query nascoste (N+1) e DTO espliciti. Le tabelle sono sempre `public.`.
+
+### D-029 — Stato derivato filtrato in memoria
+- **Contesto:** `currentStatus` non è salvato (dipende da `now` e dall'intervallo).
+- **Decisione:** `GET /monitors` carica i monitor filtrati (`search`, `enabled`), una sola query per l'ultimo check di ciascuno
+  (sottoquery `max(checked_at)`, pareggio → id minore) e filtra/pagina in memoria. Adeguato al volume MVP; con migliaia di monitor
+  servirebbe una vista o colonna materializzata.
+
+### D-030 — Validazione manuale e semantica PATCH
+- **Decisione:** `MonitorValidator` non usa annotazioni, così i messaggi coincidono con quelli del frontend. PATCH valida il risultato
+  **unito** ma riporta solo i campi modificati (più `timeoutMs` se cambia la soglia). Campi sconosciuti → 400 "This field is not
+  supported." (`fail-on-unknown-properties`); `mode` diverso da `SIMULATED` → 422; `accept-float-as-int=false` per rifiutare `1.5`.
+  `null` in PATCH = campo non inviato; `description: ""` la cancella.
+
+### D-031 — `POST /monitors/{id}/checks/simulate` e `CheckSimulator`
+- **Decisione:** genera un check SIMULATED con `RandomGenerator` iniettato (≈5% timeout, 5% HTTP error, 15% lento) e applica
+  `IncidentRules` (apre/risolve). Monitor disabilitato → 409. Non fa mai richieste HTTP verso `targetUrl`. Questo chiude anche D-026 lato backend;
+  il pulsante "Run check" nella UI resta per M5/M6.
+
+### D-032 — Seeder demo idempotente
+- **Decisione:** `DemoDataSeeder` (attivo con `app.seed.enabled`, default true in dev) carica 7 monitor come il mock del frontend solo se la tabella
+  è vuota. UUID dei monitor/check derivati dal nome (stabili); le serie sono deterministiche (`Random` con seed). Gli id degli incidenti
+  sono casuali. Nei test di integrazione si usa il seed per avere dati realistici.
+
+### D-033 — Build Maven senza Nexus aziendale (opzionale)
+- **Contesto:** il `settings.xml` **globale** di Maven (`conf/settings.xml`) mappa tutto sul Nexus aziendale, non raggiungibile senza VPN.
+- **Decisione:** file opzionale `backend/.mvn/settings-central.xml` (vuoto, solo Maven Central) da passare **sia** come `-s` sia come `-gs`.
+  Non si modificano le impostazioni globali dell'utente. Con VPN attiva si usa il normale `mvnw`.
+- **Test e Podman:** Testcontainers funziona con Podman senza `DOCKER_HOST` (pipe compatibile); `TESTCONTAINERS_RYUK_DISABLED=true` per prudenza.
+
+### D-036 — TanStack Query sostituito da `useFetch` / `useAction` (Fase D della semplificazione)
+- **Contesto:** il progetto serve a imparare i fondamentali di React; cache, chiavi e invalidazioni di TanStack Query nascondevano `useState`/`useEffect`.
+- **Decisione:** `src/hooks/useFetch.js` (useState + useEffect + `AbortController`, stessa forma del risultato: `data`, `error`, `isPending`, `isError`, `isUpdating`, `refetch`),
+  `useAction.js` per POST/PATCH/DELETE e un `RefreshContext` (contatore incrementato dal pulsante "Refresh" dell'header e dopo "Run simulated check").
+  Il polling della dashboard di 60 s è rimosso (si usa Refresh). Nessuna cache né retry automatici: ogni pagina rilegge i dati quando si apre. `@tanstack/react-query` e `queryKeys`/`queryClient` sono eliminati.
+- **Invariati:** design, route, filtri nell'URL (`useSearchParams`), componenti di presentazione, `MonitorForm` (già un solo stato `values` e un `setField`), servizi e adapter. Le D-0xx precedenti su TanStack restano come storia.
+
+### D-034 — I test usano sempre il mock, anche con `.env.local` in modalità `api`
+- **Contesto:** Vite carica `.env.local` anche in modalità `test`: con `VITE_DATA_SOURCE=api` i test di pagina chiamavano il backend reale.
+- **Decisione:** `vite.config.js` imposta `test.env.VITE_DATA_SOURCE = 'mock'`. I test contro il backend reale sono separati e opt-in (`liveApi.test.js`, saltato senza `VITE_API_BASE_URL` assoluto).
+
+### D-035 — "Run simulated check" in entrambe le modalità
+- **Decisione:** `monitors.runCheck(id)` esiste in `apiAdapter` (`POST /monitors/{id}/checks/simulate`) e in `mockAdapter` (`runSimulatedCheck`: aggiunge un check SIMULATED, rideriva gli incidenti, 409 se il monitor è in pausa). Nessuna richiesta verso `targetUrl`.
+  Il pulsante in `MonitorDetailPage` è disabilitato in corso/in pausa, mostra `Running…` e, a fine chiamata, invalida dettaglio, check, liste, incidenti e dashboard. Chiude D-026.
+## D-037 — E2E in modalità mock su Edge con vite preview (M6)
+
+- **Decisione:** Playwright usa il canale `msedge` (nessun download di browser), dati mock senza latenza/errori, server `vite build` + `vite preview` sulla porta 5199 per non toccare il dev server.
+- **Controlli a11y:** axe (WCAG 2 A/AA) e assenza di overflow orizzontale a 1366px e 375px su dashboard, monitors, incidents, nuovo monitor.
+- **Fix emerso:** `--color-success` da #13804a a #0f6e3f (contrasto 4.39 → >5:1 sui badge UP).
+
+
+## D-038 — Il proxy Vite non inoltra l'header Origin
+
+- **Problema:** con il dev server su una porta diversa da 5173 (es. 5174), le POST/PATCH/DELETE verso Spring ricevevano 403 `Invalid CORS request` (le GET passano perché senza Origin).
+- **Decisione:** il proxy rimuove `Origin` (la chiamata del browser è same-origin). Il CORS del backend resta limitato a `http://localhost:5173`, senza wildcard.

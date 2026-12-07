@@ -24,7 +24,7 @@ import { DashboardSkeleton } from '../components/DashboardSkeleton.jsx'
 import { KpiGrid } from '../components/KpiGrid.jsx'
 import { ResponseTimeChart } from '../components/ResponseTimeChart.jsx'
 import { StatusBreakdown } from '../components/StatusBreakdown.jsx'
-import { DASHBOARD_REFETCH_INTERVAL_MS, useDashboardSummary } from '../hooks/useDashboardSummary.js'
+import { useDashboardSummary } from '../hooks/useDashboardSummary.js'
 import styles from './DashboardPage.module.css'
 
 const RANGE_VALUES = Object.keys(TIME_RANGES)
@@ -33,7 +33,7 @@ const ENABLED_MONITORS_PARAMS = { enabled: true, size: 100 }
 
 /**
  * Container page. The selected range lives in the URL (?range=7d), so it survives reloads
- * and can be shared; server data comes from TanStack Query hooks; children are presentational.
+ * and can be shared; server data comes from the `useDashboardSummary` hook; children are presentational.
  */
 export function DashboardPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -65,7 +65,7 @@ export function DashboardPage() {
   )
 }
 
-/** Chooses what to show for each state of the summary query. */
+/** Chooses what to show for each state of the summary request. */
 function DashboardBody({ query }) {
   if (query.isPending) return <DashboardSkeleton />
 
@@ -86,7 +86,7 @@ function DashboardBody({ query }) {
   const { description: rangeDescription } = getTimeRange(summary.range)
 
   return (
-    <UpdatingRegion isUpdating={query.isPlaceholderData}>
+    <UpdatingRegion isUpdating={query.isUpdating}>
       <StaleDataAlert query={query}>
         The dashboard could not be refreshed. Showing the last loaded data.
       </StaleDataAlert>
@@ -139,13 +139,10 @@ function DashboardBody({ query }) {
 }
 
 /**
- * The service table has its own query, so it also has its own loading and error states.
- * It polls on the same interval as the summary, so KPIs and table do not drift apart.
+ * The service table has its own request, so it also has its own loading and error states.
  */
 function ServiceStatus({ now }) {
-  const query = useMonitors(ENABLED_MONITORS_PARAMS, {
-    refetchInterval: DASHBOARD_REFETCH_INTERVAL_MS,
-  })
+  const query = useMonitors(ENABLED_MONITORS_PARAMS)
 
   if (query.isPending) return <LoadingState label="Loading monitors…" />
   if (query.isError && !query.data) {

@@ -23,7 +23,7 @@ async function toApiError(response) {
 
 /**
  * Thin wrapper around fetch for the REST API: JSON in/out, errors normalized to ApiError.
- * `signal` comes from TanStack Query, which aborts requests that are no longer needed.
+ * `signal` comes from the caller (useFetch), which aborts requests that are no longer needed.
  */
 export async function request(path, { method = 'GET', params, body, signal } = {}) {
   let response

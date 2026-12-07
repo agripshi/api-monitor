@@ -16,11 +16,18 @@ export default defineConfig(({ mode }) => {
         '/api': {
           target: env.API_PROXY_TARGET ?? 'http://localhost:8080',
           changeOrigin: true,
+          // The browser sees the proxy as same-origin: don't forward Origin, so Spring's CORS check
+          // (which only allows http://localhost:5173) doesn't reject POST/PATCH/DELETE from other dev ports.
+          configure: (proxy) => {
+            proxy.on('proxyReq', (proxyReq) => proxyReq.removeHeader('origin'))
+          },
         },
       },
     },
     test: {
       environment: 'jsdom',
+      // Unit tests always use the mock adapter, even if .env.local selects the real API.
+      env: { VITE_DATA_SOURCE: 'mock' },
       setupFiles: ['./src/test/setup.js'],
       css: { modules: { classNameStrategy: 'non-scoped' } },
       coverage: {

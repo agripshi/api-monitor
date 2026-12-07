@@ -24,7 +24,7 @@ const URL_DEFAULTS = { size: DEFAULT_PAGE_SIZE, page: 1 }
 
 /**
  * Container page: filters and page number live in the URL (shareable, back-button friendly),
- * the list comes from TanStack Query. Changing any filter goes back to page 1.
+ * the list comes from a plain fetch hook. Changing any filter goes back to page 1.
  */
 export function MonitorsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -89,7 +89,7 @@ function MonitorListContent({ query, filters, hasFilters, onClearFilters, onPage
   }
 
   return (
-    <UpdatingRegion isUpdating={query.isPlaceholderData}>
+    <UpdatingRegion isUpdating={query.isUpdating}>
       <StaleDataAlert query={query}>
         The list could not be refreshed. Showing the last loaded data.
       </StaleDataAlert>

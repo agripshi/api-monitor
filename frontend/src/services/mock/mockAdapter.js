@@ -8,10 +8,11 @@ import {
   createMonitor,
   monitorNotFound,
   queryChecks,
+  runSimulatedCheck,
   updateMonitor,
 } from './monitorMutations.js'
 
-/** Resolves after `ms`, or rejects with an AbortError if TanStack Query cancels the request. */
+/** Resolves after `ms`, or rejects with an AbortError if the request is cancelled. */
 function delay(ms, signal) {
   return new Promise((resolve, reject) => {
     const abort = () => {
@@ -75,6 +76,11 @@ export const mockAdapter = {
         updateMonitor(dataset, id, body)
         return getMonitorDto(dataset, id)
       }, signal),
+    runCheck: (id, { signal } = {}) =>
+      simulateCall(
+        (dataset) => runSimulatedCheck(dataset, id, { random: Math.random, createId }),
+        signal,
+      ),
     archive: (id, { signal } = {}) =>
       simulateCall((dataset) => {
         archiveMonitor(dataset, id)

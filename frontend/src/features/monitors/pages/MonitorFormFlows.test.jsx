@@ -107,8 +107,7 @@ describe('Monitor create / edit / archive flows', () => {
   it('edits a monitor with PATCH (no mode in the body)', async () => {
     const monitor = getDemoDataset().monitors[0]
     const spy = vi.spyOn(monitorsApi, 'update')
-    const { user, queryClient } = renderApp(`/monitors/${monitor.id}/edit`)
-    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+    const { user } = renderApp(`/monitors/${monitor.id}/edit`)
     const name = await screen.findByLabelText('Name')
     expect(name).toHaveValue(monitor.name)
 
@@ -118,7 +117,6 @@ describe('Monitor create / edit / archive flows', () => {
 
     expect(await screen.findByRole('heading', { name: 'Renamed monitor' })).toBeInTheDocument()
     expect(spy.mock.calls[0][1]).not.toHaveProperty('mode')
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['incidents'] }) // denormalised monitorName
     expect(screen.getByText('Monitor updated.')).toBeInTheDocument()
   })
 

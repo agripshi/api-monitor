@@ -67,7 +67,7 @@ function IncidentListContent({ query, filters, onClearFilters, onPageChange }) {
   }
 
   return (
-    <UpdatingRegion isUpdating={query.isPlaceholderData}>
+    <UpdatingRegion isUpdating={query.isUpdating}>
       <StaleDataAlert query={query}>
         The incident history could not be refreshed. Showing the last loaded data.
       </StaleDataAlert>

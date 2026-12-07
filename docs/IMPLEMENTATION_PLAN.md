@@ -142,24 +142,25 @@ M4 dipende solo dal contratto API (M0) e può procedere in parallelo a M2–M3, 
 
 | ID | Task | Dipende da | Stato |
 |---|---|---|---|
-| M4-T1 | Scaffold Spring Boot 3.5.x (versione patch verificata), Maven Wrapper, profili `dev`/`test`, Actuator, `compose.yaml` PostgreSQL 17 (`postgres:17-alpine`, avvio con `podman compose up -d`) | M0-T8 | [ ] |
-| M4-T2 | Flyway V1: `monitors`, `check_results`, `incidents`, vincoli, indici (`monitor_id, checked_at DESC`) | M4-T1 | [ ] |
-| M4-T3 | Entità, repository, DTO, mapper; `GlobalExceptionHandler` ProblemDetail + `fieldErrors` | M4-T2 | [ ] |
-| M4-T4 | `MonitorService` CRUD/archive/paginazione/filtri; `StatusService` (stale = 3×interval) con `Clock` | M4-T3 | [ ] |
-| M4-T5 | `DashboardService` (KPI, availability, error rate, avg, p95 nearest-rank, trend orario/giornaliero UTC) | M4-T4 | [ ] |
-| M4-T6 | Incidenti: transizioni non-DOWN→DOWN, no duplicati, risoluzione; endpoint lista | M4-T4 | [ ] |
-| M4-T7 | Seeder idempotente deterministico; (P1) `POST /checks/simulate` | M4-T6 | [ ] |
-| M4-T8 | Test: unit servizi, MockMvc (validazione, 404, paging, errori), Testcontainers su Podman (fallback `DOCKER_HOST`, vedi D-012) | M4-T3…T7 | [ ] |
+| M4-T1 | Scaffold Spring Boot 3.5.x (versione patch verificata), Maven Wrapper, profili `dev`/`test`, Actuator, `compose.yaml` PostgreSQL 17 (`postgres:17-alpine`, avvio con `podman compose up -d`) | M0-T8 | [x] |
+| M4-T2 | Flyway V1: `monitors`, `check_results`, `incidents`, vincoli, indici (`monitor_id, checked_at DESC`) | M4-T1 | [x] |
+| M4-T3 | Entità, repository, DTO, mapper; `GlobalExceptionHandler` ProblemDetail + `fieldErrors` | M4-T2 | [x] |
+| M4-T4 | `MonitorService` CRUD/archive/paginazione/filtri; `StatusService` (stale = 3×interval) con `Clock` | M4-T3 | [x] |
+| M4-T5 | `DashboardService` (KPI, availability, error rate, avg, p95 nearest-rank, trend orario/giornaliero UTC) | M4-T4 | [x] |
+| M4-T6 | Incidenti: transizioni non-DOWN→DOWN, no duplicati, risoluzione; endpoint lista | M4-T4 | [x] |
+| M4-T7 | Seeder idempotente deterministico; (P1) `POST /checks/simulate` | M4-T6 | [x] |
+| M4-T8 | Test: unit servizi, MockMvc (validazione, 404, paging, errori), Testcontainers su Podman (fallback `DOCKER_HOST`, vedi D-012) | M4-T3…T7 | [x] |
 
-**Criteri di accettazione M4:** `./mvnw verify` verde; endpoint §6 funzionanti via curl su DB locale; nessuna chiamata HTTP in uscita.
+**Criteri di accettazione M4:** `./mvnw verify` verde; endpoint §6 funzionanti via curl su DB locale; nessuna chiamata HTTP in uscita. ✅ Verificati (vedi Note M4).
 
 ## M5 — Integrazione frontend/backend
 
 | ID | Task | Dipende da | Stato |
 |---|---|---|---|
-| M5-T1 | Adapter API reale, proxy Vite, CORS dev ristretto a `localhost:5173` | M3, M4 | [ ] |
-| M5-T2 | `VITE_DATA_SOURCE=api` senza modifiche a pagine/componenti; verifica di tutti i flussi | M5-T1 | [ ] |
-| M5-T3 | Allineamento contratti (docs, fixture, DTO, test) | M5-T2 | [ ] |
+| M5-T1 | Adapter API reale, proxy Vite, CORS dev ristretto a `localhost:5173` | M3, M4 | [x] |
+| M5-T2 | `VITE_DATA_SOURCE=api` senza modifiche a pagine/componenti; verifica di tutti i flussi | M5-T1 | [~] verificato via test live e DevTools (dashboard); flussi di scrittura da provare a mano |
+| M5-T3 | Allineamento contratti (docs, fixture, DTO, test) | M5-T2 | [x] test live `liveApi.test.js` |
+| M5-T4 | Pulsante "Run simulated check" (Fase C del piano di semplificazione) | M5-T2 | [x] |
 
 **Criteri di accettazione M5:** demo full-stack con richieste REST visibili in DevTools; entrambe le modalità funzionanti.
 
@@ -167,10 +168,10 @@ M4 dipende solo dal contratto API (M0) e può procedere in parallelo a M2–M3, 
 
 | ID | Task | Dipende da | Stato |
 |---|---|---|---|
-| M6-T1 | Audit a11y/responsive; E2E Playwright | M5 | [ ] |
-| M6-T2 | `.github/workflows/ci.yml` (frontend lint/test/build, backend `./mvnw verify`) | M5 | [ ] |
-| M6-T3 | `ARCHITECTURE.md`, `RUNBOOK.md`, `DEMO_SCRIPT.md`, `ANNUAL_GOAL_EVIDENCE.md` (Coursera: esterno/pending) | M5 | [ ] |
-| M6-T4 | Review finale `quality-reviewer` + `quality-gates` | M6-T1…T3 | [ ] |
+| M6-T1 | Audit a11y/responsive; E2E Playwright | M5 | [x] |
+| M6-T2 | `.github/workflows/ci.yml` (frontend lint/test/build, backend `./mvnw verify`) | M5 | [x] |
+| M6-T3 | `ARCHITECTURE.md`, `RUNBOOK.md`, `DEMO_SCRIPT.md`, `ANNUAL_GOAL_EVIDENCE.md` (Coursera: esterno/pending) | M5 | [x] |
+| M6-T4 | Review finale `quality-reviewer` + `quality-gates` | M6-T1…T3 | [x] |
 
 **Criteri di accettazione M6:** Definition of Done spec §10 interamente spuntata.
 
@@ -205,6 +206,7 @@ npm run dev   # http://localhost:5173
 | 2026-10-30 | M2 review | ✅ risolta | `quality-reviewer` (code-review): 1 medium, 2 low, tutti risolti con test: (1) la tabella "Service status" della dashboard ora segue lo stesso polling di 60 s dei KPI; (2) `StaleDataAlert` condiviso mostra l'avviso "could not be refreshed" in **tutti** i rami con dati vecchi (empty state, tabella servizi, dettaglio monitor); (3) `?page=` oltre il limite di un `int` Java torna a pagina 1 invece di generare un 400 senza via d'uscita |
 | 2026-10-30 | M3 | ✅ Completata | `npx vitest run`: **167/167** test, 20 file. `npm run test:coverage`: statement 95,6%, branch 90,2%. `npm run lint` exit 0, `npm run build` ok (chunk grafico dettaglio 5 kB, `LineChart` condiviso 352 kB lazy). Verifica visiva con Edge headless di `/monitors/new` e `/monitors/:id` (grafico, check, incidenti). Archivio/modifica/creazione coperti da test di pagina |
 | 2026-10-30 | M3 review | ✅ risolta | `code-review`: 1 medium, risolto con test: dopo una modifica del nome anche le query degli incidenti (che contengono `monitorName`) vengono invalidate, non solo liste e dashboard |
+| 2026-12-06 | M4 | ✅ Completata | `mvnw verify`: **19/19** test (inclusi 6 di integrazione su PostgreSQL 17 via Testcontainers/Podman). Smoke `curl` ok su DB compose. Modifiche non committate (a cura dell'utente) |
 
 **Note M1**
 - `MonitorsPage` e `IncidentsPage` sono **anteprime in sola lettura**. Filtri, paginazione e stati loading/error arrivano in M2 con il service layer.
@@ -225,4 +227,25 @@ npm run dev   # http://localhost:5173
   `MonitorActivity` (checks + incidenti), `CheckResponseLineChart` (lazy). Decisioni D-021…D-026, contratto C11–C13.
 - Limiti noti: l'unsaved-changes guard non blocca i link interni (D-024); "Run check" rinviato (D-026); i dati demo si resettano al reload.
 
-**Prossimo passo:** M4 — backend Spring Boot + PostgreSQL via Podman (M4-T1 e seguenti). Decisione richiesta all'utente prima di iniziare (checkpoint M3).
+**Note M4**
+- Backend in `backend/` (Spring Boot 3.5.16, Java 17, Maven Wrapper), DB PostgreSQL 17 con `compose.yaml` via Podman. Decisioni D-027…D-033.
+- Risultati: `mvnw verify` → **19 test verdi** (unit: validatore, metriche, regole di stato/incidenti; integrazione con Testcontainers su Podman:
+  health, dashboard coerente, CRUD, PATCH, simulate, errori ProblemDetail, filtri e paginazione). Smoke test con `curl` sul DB di compose:
+  `/api/v1/health` → `{"status":"UP"}`, lista monitor (7 totali, 6 attivi nella dashboard) e 400 con `fieldErrors`. Nessuna richiesta in uscita.
+- Dati demo backend = stessi scenari del mock (dashboard: 6 monitor attivi, 3 UP / 1 DEGRADED / 1 DOWN / 1 UNKNOWN).
+- Build senza VPN: `-s .mvn/settings-central.xml -gs .mvn/settings-central.xml` (D-033).
+- Non fatto: test `@WebMvcTest` separati (la validazione/404/paginazione sono coperti dai test di integrazione con MockMvc); nessun commit
+  (li esegue l'utente).
+
+| 2026-12-06 | M5 (Fasi A–C del piano di semplificazione) | 🔄 In corso | Branch `simplify-react-basics`. Frontend: lint ok, **173 test** ok (+2 live opt-in), build ok. Test live contro il backend reale: stessi campi di mock, create/update/archive, 400/404, `runCheck` (201) e 409 su monitor in pausa. Nuovo pulsante "Run simulated check" (mock e API). Manca la prova manuale dei flussi di scrittura in browser |
+
+**Note M5**
+- `frontend/.env.local` (ignorato da git) con `VITE_DATA_SOURCE=api`, `VITE_API_BASE_URL=/api/v1`, `API_PROXY_TARGET=http://localhost:8080`; serve riavviare `npm run dev`.
+- I test unitari forzano `VITE_DATA_SOURCE=mock` in `vite.config.js` (`test.env`): senza, `.env.local` farebbe usare l'API reale ai test (D-034).
+- Test live opt-in: `$env:VITE_API_BASE_URL='http://localhost:8080/api/v1'; npx vitest run src/services/api/liveApi.test.js` (backend acceso).
+- Dopo il seed i monitor diventano `UNKNOWN` (ultimo check più vecchio di 3 × intervallo, nessuno scheduler): il pulsante "Run simulated check" li riporta a UP/DEGRADED/DOWN (D-035).
+- **Fase D:** TanStack Query sostituito da `useFetch`/`useAction`/`RefreshContext` (D-036). Frontend: lint ok, **178 test** ok (+3 live opt-in), build ok (chunk principale 327 kB, era 363 kB). Il flusso "dopo una modifica si rileggono dashboard/liste/incidenti" ora avviene perché ogni pagina rilegge i dati al mount.
+
+- **Fase E:** aggiunti `docs/DEMO_SCRIPT.md` (demo di ~5 min) e `docs/REACT_LEARNING_NOTES.md`; README con limiti noti ed evidenze (certificato Coursera ottenuto, prova esterna al repository); sezione nel LEARNING_LOG.
+
+**Prossimo passo:** M6 completata (E2E 10/10, axe WCAG2 A/AA a 375/1366px, CI scritta, ARCHITECTURE/RUNBOOK/ANNUAL_GOAL_EVIDENCE, review con fix a `useFetch`, D-037). Restano a cura dell'utente: verifica manuale in API mode, commit/push e prima esecuzione della CI su GitHub.

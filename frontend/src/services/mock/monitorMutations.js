@@ -9,7 +9,8 @@ import {
   validateMonitor,
 } from '../../lib/validation.js'
 import { ApiError } from '../apiError.js'
-import { filterChecksInRange } from './domain.js'
+import { MONITOR_STATUS } from '../../lib/status.js'
+import { classifySuccessfulCheck, deriveIncidents, filterChecksInRange } from './domain.js'
 import { badRequest, parseRange } from './listQueries.js'
 
 const validationFailed = (fieldErrors) =>
@@ -122,6 +123,63 @@ export function archiveMonitor(dataset, id, { now = new Date() } = {}) {
   const monitor = findActiveMonitor(dataset, id)
   monitor.archivedAt = new Date(now).toISOString()
   monitor.updatedAt = monitor.archivedAt
+}
+
+/**
+ * `POST /monitors/{id}/checks/simulate`: appends one SIMULATED check (never an HTTP request),
+ * then re-derives the monitor's incidents. 409 for a disabled monitor, like the backend.
+ */
+export function runSimulatedCheck(dataset, id, { now = new Date(), random, createId } = {}) {
+  const monitor = findActiveMonitor(dataset, id)
+  if (!monitor.enabled) {
+    throw new ApiError({
+      status: 409,
+      title: 'Conflict',
+      detail: 'The monitor is disabled: enable it to run a check.',
+    })
+  }
+
+  const outcome = random()
+  const checkedAt = new Date(now).toISOString()
+  let result
+  if (outcome < 0.15) {
+    result = {
+      status: MONITOR_STATUS.DOWN,
+      responseTimeMs: null,
+      httpStatusCode: null,
+      errorCode: 'TIMEOUT',
+    }
+  } else {
+    const responseTimeMs = Math.round(
+      monitor.degradedThresholdMs * (outcome < 0.35 ? 1.1 + random() * 0.4 : 0.2 + random() * 0.6),
+    )
+    result = {
+      status: classifySuccessfulCheck(responseTimeMs, monitor.degradedThresholdMs),
+      responseTimeMs,
+      httpStatusCode: 200,
+      errorCode: null,
+    }
+  }
+
+  const check = {
+    id: createId(),
+    monitorId: id,
+    checkedAt,
+    ...result,
+    source: 'SIMULATED',
+  }
+  dataset.checks.push(check)
+  // Range queries treat "now" as generatedAt (exclusive), so move it just past the new check.
+  dataset.generatedAt = new Date(new Date(checkedAt).getTime() + 1).toISOString()
+
+  const ascending = dataset.checks
+    .filter((candidate) => candidate.monitorId === id)
+    .sort((a, b) => new Date(a.checkedAt) - new Date(b.checkedAt))
+  dataset.incidents = [
+    ...dataset.incidents.filter((incident) => incident.monitorId !== id),
+    ...deriveIncidents(monitor, ascending, createId),
+  ]
+  return check
 }
 
 /** `GET /monitors/{id}/checks`: newest first, limited (C11). */

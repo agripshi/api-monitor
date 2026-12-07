@@ -7,7 +7,8 @@ import { currentLocation, renderApp } from '../../../test/renderWithRouter.jsx'
 const serverError = () =>
   new ApiError({ status: 503, title: 'Service unavailable', detail: 'Simulated outage' })
 
-const kpiRegion = () => screen.findByRole('region', { name: 'Key indicators' })
+// Generous timeout: the lazy-loaded chart makes the first render slow when the whole suite runs in parallel.
+const kpiRegion = () => screen.findByRole('region', { name: 'Key indicators' }, { timeout: 4000 })
 
 describe('DashboardPage', () => {
   afterEach(() => vi.restoreAllMocks())

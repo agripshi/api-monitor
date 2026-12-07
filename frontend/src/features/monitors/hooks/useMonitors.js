@@ -1,36 +1,24 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { queryKeys } from '../../../lib/queryKeys.js'
+import { useFetch } from '../../../hooks/useFetch.js'
 import { monitorsApi } from '../../../services'
 
+const fetchMonitors = (params, signal) => monitorsApi.list(params, { signal })
+const fetchMonitor = (id, signal) => monitorsApi.getById(id, { signal })
+const fetchChecks = ({ id, params }, signal) => monitorsApi.listChecks(id, params, { signal })
+
 /**
- * Server state for `GET /monitors` (paged envelope). `params` = { page (0-based), size,
- * search, status, enabled }. keepPreviousData keeps the current page visible while the
- * next one loads, so the table does not jump while paginating or filtering.
- * `options` are extra useQuery options for a specific screen (e.g. `refetchInterval`).
+ * `GET /monitors` (paged envelope). `params` = { page (0-based), size, search, status, enabled }.
+ * The current page stays visible while the next one loads, so the table does not jump.
  */
-export function useMonitors(params, options = {}) {
-  return useQuery({
-    queryKey: queryKeys.monitors.list(params),
-    queryFn: ({ signal }) => monitorsApi.list(params, { signal }),
-    placeholderData: keepPreviousData,
-    ...options,
-  })
+export function useMonitors(params) {
+  return useFetch(fetchMonitors, params, { keepPrevious: true })
 }
 
-/** Server state for `GET /monitors/{id}`; a 404 surfaces as an ApiError (not retried). */
+/** `GET /monitors/{id}`; a 404 surfaces as an ApiError in `error`. */
 export function useMonitor(monitorId) {
-  return useQuery({
-    queryKey: queryKeys.monitors.detail(monitorId),
-    queryFn: ({ signal }) => monitorsApi.getById(monitorId, { signal }),
-    enabled: Boolean(monitorId),
-  })
+  return useFetch(fetchMonitor, monitorId)
 }
 
-/** Server state for `GET /monitors/{id}/checks` (newest first). */
+/** `GET /monitors/{id}/checks` (newest first). */
 export function useMonitorChecks(monitorId, params) {
-  return useQuery({
-    queryKey: queryKeys.monitors.checks(monitorId, params),
-    queryFn: ({ signal }) => monitorsApi.listChecks(monitorId, params, { signal }),
-    enabled: Boolean(monitorId),
-  })
+  return useFetch(fetchChecks, { id: monitorId, params })
 }

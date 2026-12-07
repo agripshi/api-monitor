@@ -230,10 +230,10 @@ Mai stack trace, SQL, nomi di tabelle o segreti nelle risposte.
 
 | Elemento | Mock frontend | Backend |
 |---|---|---|
-| Regole di dominio §5 + chiarimenti §7 | ✅ M1: `services/mock/domain.js`, coperto da test unitari | ⏳ M4 |
-| `GET /dashboard/summary` | ✅ M2: `mockAdapter.dashboard.getSummary` (asincrono, latenza ed errori simulabili) | ⏳ M4 |
-| `GET /monitors` (paginata, filtri C8), `GET /monitors/{id}` | ✅ M2: `mockAdapter.monitors` | ⏳ M4 |
-| `GET /incidents` (paginata, filtri, `sort` C9) | ✅ M2: `mockAdapter.incidents` | ⏳ M4 |
+| Regole di dominio §5 + chiarimenti §7 | ✅ M1: `services/mock/domain.js`, coperto da test unitari | ✅ M4: `StatusRules`, `CheckMetrics`, `IncidentRules` |
+| `GET /dashboard/summary` | ✅ M2: `mockAdapter.dashboard.getSummary` (asincrono, latenza ed errori simulabili) | ✅ M4: `DashboardController` |
+| `GET /monitors` (paginata, filtri C8), `GET /monitors/{id}` | ✅ M2: `mockAdapter.monitors` | ✅ M4: `MonitorController` |
+| `GET /incidents` (paginata, filtri, `sort` C9) | ✅ M2: `mockAdapter.incidents` | ✅ M4: `IncidentController` |
 | Service layer asincrono + adapter `mock`/`api` (contract test con MSW, `services/contract.test.js`) | ✅ M2 | adapter `api` verificato end-to-end in M5 |
-| `POST/PATCH/DELETE /monitors`, `GET /monitors/{id}/checks` (C11–C13) | ✅ M3: `mockAdapter.monitors` + `services/mock/monitorMutations.js` | ⏳ M4 |
-| `POST /monitors/{id}/checks/simulate` (P1) | ⏳ rinviato (vedi D-026) | ⏳ M4 |
+| `POST/PATCH/DELETE /monitors`, `GET /monitors/{id}/checks` (C11–C13) | ✅ M3: `mockAdapter.monitors` + `services/mock/monitorMutations.js` | ✅ M4: `MonitorController`, `CheckController` |
+| `POST /monitors/{id}/checks/simulate` (P1) | ⏳ rinviato (vedi D-026) | ✅ M4: `CheckController` (409 se disabilitato) |

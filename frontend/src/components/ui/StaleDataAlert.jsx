@@ -2,7 +2,7 @@ import { Alert } from './Alert.jsx'
 import { Button } from './Button.jsx'
 
 /**
- * Warning for a TanStack Query result whose background refetch failed while older data is
+ * Warning for a request whose reload failed while older data is
  * still on screen. Renders nothing in every other state, so it can be placed unconditionally.
  */
 export function StaleDataAlert({

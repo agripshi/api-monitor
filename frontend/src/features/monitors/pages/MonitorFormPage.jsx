@@ -1,7 +1,7 @@
 import { useNavigate, useParams } from 'react-router'
 import { PageHeader } from '../../../components/layout/PageHeader.jsx'
 import { useToast } from '../../../components/ui'
-import { useCreateMonitor, useUpdateMonitor } from '../hooks/useMonitorMutations.js'
+import { monitorsApi } from '../../../services'
 import { MonitorForm } from '../components/MonitorForm.jsx'
 import { MonitorLoader } from '../components/MonitorLoader.jsx'
 
@@ -21,11 +21,10 @@ export function MonitorFormPage() {
 function CreateMonitor() {
   const navigate = useNavigate()
   const { showToast } = useToast()
-  const createMonitor = useCreateMonitor()
 
-  // mutateAsync returns a promise: the form awaits it and keeps its values if it rejects.
+  // The form awaits this promise and keeps its values if it rejects.
   const handleSubmit = async (payload) => {
-    const created = await createMonitor.mutateAsync(payload)
+    const created = await monitorsApi.create(payload)
     showToast({ message: `Monitor "${created.name}" created.` })
     navigate(`/monitors/${created.id}`)
   }
@@ -48,11 +47,10 @@ function CreateMonitor() {
 function EditMonitor({ monitor }) {
   const navigate = useNavigate()
   const { showToast } = useToast()
-  const updateMonitor = useUpdateMonitor(monitor.id)
   const backTo = `/monitors/${monitor.id}`
 
   const handleSubmit = async (payload) => {
-    await updateMonitor.mutateAsync(payload)
+    await monitorsApi.update(monitor.id, payload)
     showToast({ message: 'Monitor updated.' })
     navigate(backTo)
   }

@@ -389,3 +389,40 @@ svuota l'intera pagina.
 ### Domande aperte (risposte)
 - *Perché non una libreria di form?* Per imparare i controlled component; con molti form conviene valutarne una (D-022).
 - *Perché non `useBlocker`?* Richiede un data router (D-024).
+
+---
+
+## M4 — Backend Spring Boot (confronto con Angular/React)
+
+Il backend non è React, ma il frontend lo consumerà in M5. Concetti utili (con il parallelo Angular/.NET per chi li conosce):
+
+- **Controller → Service → Repository** (come componente → servizio Angular → HttpClient): il controller traduce HTTP, il service contiene le regole,
+  il repository parla col DB. I DTO (`record`) sono il contratto JSON; le entità JPA non escono mai dall'API.
+- **Iniezione delle dipendenze** nel costruttore (come in Angular): `Clock` e `RandomGenerator` sono bean, quindi i test li controllano.
+- **`@RestControllerAdvice`** = un solo `HttpInterceptor` degli errori: tutte le eccezioni diventano `ProblemDetail` (RFC 7807) con `fieldErrors`,
+  che il frontend (M3) già mappa sui campi del form.
+- **Flyway** = migrazioni versionate; il frontend ha un'idea simile con i dati demo deterministici.
+- **Testcontainers** avvia un vero PostgreSQL per i test: più fedele di H2. Nel frontend l'equivalente è MSW (finto server) per i test.
+- **Contratto condiviso:** le stesse regole (stato `UNKNOWN` dopo 3×intervallo, p95 nearest-rank, messaggi di validazione) vivono sia in
+  `domain.js` sia in Java; i test di entrambi documentano lo stesso comportamento.
+## M5 e semplificazione — fetch con `useEffect`, Context e pulsante "Run check"
+
+- **Perché togliere TanStack Query:** per imparare i fondamentali conviene vedere `useState` + `useEffect` + `fetch` senza cache. `useFetch` fa tre cose:
+  salva il risultato in `useState`, avvia la richiesta in `useEffect` e la annulla con `AbortController` nella funzione di cleanup.
+- **Race condition:** se gli argomenti cambiano mentre una richiesta è in volo, la risposta vecchia viene ignorata (`controller.signal.aborted`). Ha un test dedicato.
+- **Context:** `RefreshContext` è un contatore condiviso; il pulsante Refresh lo incrementa e ogni `useFetch` lo ha tra le dipendenze dell'effetto.
+  Context e Provider vanno in file separati (regola `react-refresh`).
+- **Stato derivato:** `isPending`, `isError`, `isUpdating` si calcolano a ogni render dal risultato salvato, senza altri `useState` da sincronizzare.
+- **Scritture:** `useAction` avvolge una funzione async, tiene `isPending`/`isError` e rilancia l'errore; la pagina decide cosa fare (toast, navigate).
+- **Vite e `.env.local`:** viene letto anche dai test. Per questo i test forzano `VITE_DATA_SOURCE=mock` (D-034).
+- **Dati vecchi = UNKNOWN:** nessuno scheduler, quindi dopo un po' tutti i monitor risultano `UNKNOWN`; "Run simulated check" (`POST …/checks/simulate`) produce un nuovo check.
+- **Limiti:** niente cache né retry; il Refresh non mostra più uno spinner globale.
+- Materiali: [DEMO_SCRIPT.md](DEMO_SCRIPT.md) e [REACT_LEARNING_NOTES.md](REACT_LEARNING_NOTES.md).
+
+## M6 — Qualità
+
+- Test end-to-end con Playwright: simulano un utente reale nel browser (percorso completo create → check → edit → archive).
+- axe-core trova problemi di accessibilità automaticamente: qui un contrasto colori insufficiente nei badge.
+- Le selezioni per ruolo (`getByRole`) sono più robuste e testano anche l'accessibilità; `exact: true` evita ambiguità tra titoli simili.
+- CI: GitHub Actions con job frontend, e2e e backend.
+

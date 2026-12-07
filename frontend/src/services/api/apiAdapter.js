@@ -17,6 +17,9 @@ export const apiAdapter = {
     create: (body, { signal } = {}) => request('/monitors', { method: 'POST', body, signal }),
     update: (id, body, { signal } = {}) =>
       request(`/monitors/${encodeURIComponent(id)}`, { method: 'PATCH', body, signal }),
+    // Records one SIMULATED check (no HTTP request to targetUrl). 409 if the monitor is disabled.
+    runCheck: (id, { signal } = {}) =>
+      request(`/monitors/${encodeURIComponent(id)}/checks/simulate`, { method: 'POST', signal }),
     archive: (id, { signal } = {}) =>
       request(`/monitors/${encodeURIComponent(id)}`, { method: 'DELETE', signal }),
   },
