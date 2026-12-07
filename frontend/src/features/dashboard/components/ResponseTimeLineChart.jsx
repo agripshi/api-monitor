@@ -24,7 +24,11 @@ const SERIES = [
 export default function ResponseTimeLineChart({ data }) {
   return (
     <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 600, height: 260 }}>
-      <LineChart data={data} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
+      <LineChart
+        accessibilityLayer={false}
+        data={data}
+        margin={{ top: 8, right: 16, bottom: 0, left: 0 }}
+      >
         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#dde3ec" />
         <XAxis dataKey="label" tick={{ fontSize: 12 }} minTickGap={16} />
         <YAxis tick={{ fontSize: 12 }} width={72} tickFormatter={(value) => formatMs(value)} />

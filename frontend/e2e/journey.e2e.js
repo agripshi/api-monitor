@@ -51,6 +51,8 @@ for (const viewport of VIEWPORTS) {
       await page.goto(path)
       await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
       await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
+      // Charts are lazy-loaded: wait until they are rendered so axe scans the final DOM.
+      await page.waitForLoadState('networkidle')
 
       const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
